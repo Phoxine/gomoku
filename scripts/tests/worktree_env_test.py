@@ -54,20 +54,13 @@ if "ps" in args:
     sys.exit(0)
 if "exec" in args:
     sys.exit(int(os.environ.get("EXEC_FAIL", "0")))
+if args[-6:] == ["run", "--rm", "--no-deps", "-T", "--interactive=false", "web-test"]:
+    sys.exit(0)
 if "down" in args:
     sys.exit(0)
 sys.exit(99)
 """)
         docker.chmod(0o755)
-        node = bin_dir / "node"
-        node.write_text("""#!/bin/bash
-case "$*" in
-  --version) echo v24.0.0 ;;
-  "--test scripts/tests/game_web_interactions_test.js") exit 0 ;;
-  *) exit 1 ;;
-esac
-""")
-        node.chmod(0o755)
         self.env["PATH"] = str(bin_dir) + os.pathsep + self.env["PATH"]
         self.run_command("git", "init", "-b", "infra/original")
 
@@ -171,6 +164,7 @@ esac
         self.assertIn("'ruff', 'format'", calls)
         self.assertIn("'ruff', 'check'", calls)
         self.assertIn("'pytest'", calls)
+        self.assertIn("'run', '--rm', '--no-deps', '-T', '--interactive=false', 'web-test'", calls)
         self.env["EXEC_FAIL"] = "1"
         self.assertEqual(
             self.script(".codex/hooks/stop-validation.sh", ok=False).returncode, 2

@@ -13,8 +13,8 @@ PYTHON_CHECKS = (
     "compose exec -T app uv run ruff check app/ tests/",
     "compose exec -T app uv run pytest",
 )
-NODE_TEST = "node --test scripts/tests/game_web_interactions_test.js"
-CHECKS = ("compose ps --status running --services", "node --version", *PYTHON_CHECKS, NODE_TEST)
+NODE_TEST = "compose run --rm --no-deps -T --interactive=false web-test"
+CHECKS = ("compose ps --status running --services", *PYTHON_CHECKS, NODE_TEST)
 
 
 class StopValidationTest(unittest.TestCase):
@@ -38,7 +38,6 @@ class StopValidationTest(unittest.TestCase):
             "PATH": str(bin_path),
             "WORKTREE": str(self.worktree),
             "COMMAND_LOG": str(self.log),
-            "NODE_VERSION": "v24.0.0",
             "RUNNING_SERVICES": "app\ndb",
         }
         self.stub(bin_path / "git", '[[ "$*" == "rev-parse --show-toplevel" ]] || exit 1\nprintf "%s\\n" "$WORKTREE"')
@@ -50,23 +49,19 @@ if [[ "$*" == "ps --status running --services" ]]; then
 elif [[ "$*" == "${FAIL_COMPOSE_STAGE:-}" ]]; then
   echo "Python check fixture failed"
   exit 1
-fi
-''')
-        self.stub(bin_path / "node", '''
-[[ "$PWD" == "$WORKTREE" ]] || exit 1
-printf 'node %s\n' "$*" >> "$COMMAND_LOG"
-if [[ "$#" == 1 && "$1" == "--version" ]]; then
-  if [[ "${FAIL_NODE_VERSION:-}" == 1 ]]; then
-    exit 1
+elif [[ "$#" == 6 && "$1" == run && "$2" == --rm && "$3" == --no-deps &&
+        "$4" == -T && "$5" == --interactive=false && "$6" == web-test ]]; then
+  [[ "$PWD" == "$WORKTREE" ]] || exit 1
+  if [[ "${FAIL_WEB_TEST_START:-}" == 1 ]]; then
+    echo "fixture failed to start web-test" >&2
+    exit 125
   fi
-  echo "$NODE_VERSION"
-elif [[ "$#" == 2 && "$1" == "--test" && "$2" == "scripts/tests/game_web_interactions_test.js" ]]; then
   if [[ "${FAIL_NODE_TEST:-}" == 1 ]]; then
     echo "not ok 1 - fixture interaction"
     exit 1
   fi
   echo "ok 1 - fixture interaction"
-else
+elif [[ "$1" != exec ]]; then
   exit 1
 fi
 ''')
@@ -101,36 +96,18 @@ fi
         self.assertEqual(result.stdout, "")
         self.assertIn(diagnostic, result.stderr)
 
-    def test_supported_node_runs_all_four_checks(self) -> None:
-        for version in ("v24.0.0", "v26.1.2"):
-            with self.subTest(version=version):
-                self.assert_success(self.run_hook(NODE_VERSION=version))
+    def test_runs_all_four_checks_without_host_node(self) -> None:
+        self.assert_success(self.run_hook())
 
-    def test_missing_node_stops_before_tests(self) -> None:
-        (self.root / "bin/node").unlink()
-        result = self.run_hook()
-        self.assert_failure(result, "Node.js is missing from PATH")
-        self.assertIn("Node.js 24 or later", result.stderr)
-        self.assertIn("docs/codex/prerequisites.md", result.stderr)
-        self.assertEqual(self.commands(), CHECKS[:1])
-
-    def test_unsupported_node_stops_before_tests(self) -> None:
-        for version in ("v23.99.0", "unexpected output", "v24.0.0-rc.1"):
-            with self.subTest(version=version):
-                result = self.run_hook(NODE_VERSION=version)
-                self.assert_failure(result, "unsupported Node.js version")
-                self.assertIn("version 24 or later", result.stderr)
-                self.assertIn("docs/codex/prerequisites.md", result.stderr)
-                self.assertEqual(self.commands(), CHECKS[:2])
-
-    def test_failed_version_command_stops_before_tests(self) -> None:
-        result = self.run_hook(FAIL_NODE_VERSION="1")
-        self.assert_failure(result, "node --version could not run")
-        self.assertEqual(self.commands(), CHECKS[:2])
+    def test_failed_web_test_start_is_reported(self) -> None:
+        result = self.run_hook(FAIL_WEB_TEST_START="1")
+        self.assert_failure(result, "web-test container or Node.js game web interaction tests failed")
+        self.assertIn("fixture failed to start web-test", result.stderr)
+        self.assertEqual(self.commands(), CHECKS)
 
     def test_failed_node_suite_is_reported_and_a_fixed_retry_passes(self) -> None:
         result = self.run_hook(FAIL_NODE_TEST="1")
-        self.assert_failure(result, "Node.js game web interaction tests failed")
+        self.assert_failure(result, "web-test container or Node.js game web interaction tests failed")
         self.assertIn("not ok 1 - fixture interaction", result.stderr)
         self.assertEqual(self.commands(), CHECKS)
         self.assert_success(self.run_hook())
@@ -140,10 +117,9 @@ fi
             with self.subTest(stage=stage):
                 result = self.run_hook(FAIL_COMPOSE_STAGE=stage.removeprefix("compose "))
                 self.assert_failure(result, "Python check fixture failed")
-                self.assertEqual(self.commands(), CHECKS[:3 + index])
+                self.assertEqual(self.commands(), CHECKS[:2 + index])
 
-    def test_no_app_skips_even_when_node_is_missing(self) -> None:
-        (self.root / "bin/node").unlink()
+    def test_no_app_skips_before_running_test_container(self) -> None:
         result = self.run_hook(RUNNING_SERVICES="db")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, "{}\n")
