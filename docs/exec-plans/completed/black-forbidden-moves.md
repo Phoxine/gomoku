@@ -50,7 +50,7 @@ In both modes, use seeded positions to submit a black forbidden move under each 
 
 If a move response is lost, reload through `GET /api/v1/games/{id}/` and inspect the saved status, forbidden-move reason, and revision. A saved win ends play. If the game is still active, use the reloaded board and turn to decide whether black can try another move. In integration tests, query `GameRepository.read_verified_history(game_id)` before and after the attempted move. Verify that Warn adds no entry and Loss adds exactly one entry for the final black stone. Exercise rollback of the stone and result together in the history failure test.
 
-Apply the compatible schema before deploying feature code. Finish updating all writers before exposing enabled choices. During recovery, keep writes to enabled games on compatible code and retain the saved records.
+Apply the compatible schema during the [maintenance window described in the database schema](../../domains/game/db-schemas.md#forbidden-move-migration) before deploying feature code. Finish updating all writers before exposing enabled choices. During recovery, keep writes to enabled games on compatible code and retain the saved records.
 
 ## Pull requests
 

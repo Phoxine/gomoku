@@ -30,7 +30,11 @@ The PostgreSQL board constraint applies to all database writes and rejects decim
 
 ### Forbidden-move migration
 
-The migration adds both columns and their check constraints. Existing rows get `off` and null without a data migration. The database default lets an older writer insert a game with policy Off. Pause and drain game writers before rollout, apply the schema, and resume writes once all writers enforce the enabled policies. The migration takes schema locks and constraint validation can scan the table. A migration reversal drops the saved policies and result reasons. Preserve the columns and pause writes if reverting to older app code after enabled games exist. [Forbidden-move migration](../../../src/app/domain/game/migrations/0004_game_forbidden_moves.py)
+The [forbidden-move migration](../../../src/app/domain/game/migrations/0004_game_forbidden_moves.py) adds both columns and their check constraints. Existing rows get `off` and null without a data migration. The database default lets an older writer insert a game with policy Off.
+
+Apply the migration during a maintenance window that allows game reads and writes to be unavailable. Size the window using a migration rehearsal on a representative copy of the database. PostgreSQL holds an `ACCESS EXCLUSIVE` lock on `games` through the constraint scans and transaction commit, blocking ordinary reads and writes. Pause and drain game traffic before applying the migration. Resume reads after commit and resume writes once all writers enforce the enabled policies. [PostgreSQL 17 ALTER TABLE](https://www.postgresql.org/docs/17/sql-altertable.html)
+
+A migration reversal drops the saved policies and result reasons. Preserve the columns and pause writes if reverting to older app code after enabled games exist.
 
 ## Move history
 

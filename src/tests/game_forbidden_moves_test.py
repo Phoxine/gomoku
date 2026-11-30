@@ -217,6 +217,21 @@ def test_white_wins_when_every_remaining_black_move_is_forbidden_in_warn() -> No
     assert board[2][0] == 0
 
 
+def test_white_line_win_takes_precedence_over_no_legal_black_move() -> None:
+    board = nearly_full_board()
+    board[2][0:5] = [0, 2, 2, 2, 2]
+
+    result = apply_move(state(board, player=2), Move(0, 2))
+
+    assert result.status is GameStatus.WON
+    assert result.winner == 2
+    assert result.result_reason is None
+    assert result.board[7][14] == 0
+    with pytest.raises(ForbiddenMoveError) as error:
+        apply_move(state(result.board), Move(14, 7))
+    assert error.value.forbidden_reason is ForbiddenMoveReason.OVERLINE
+
+
 def test_black_foul_at_last_intersection_takes_precedence_over_draw() -> None:
     board = nearly_full_board()
     result = apply_move(state(board, ForbiddenMovePolicy.LOSS), Move(14, 7))

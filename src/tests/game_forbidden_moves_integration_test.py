@@ -20,6 +20,7 @@ django.setup()
 from django.conf import settings
 from django.db import IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
+from django.http import HttpResponse
 from django.test import Client
 
 from app.domain.game.model.game import Game
@@ -37,16 +38,18 @@ repository = GameRepository()
 games_url = "/api/v1/games/"
 
 
-def post(url, data):
+def post(url: str, data: dict[str, object]) -> HttpResponse:
     return client.post(url, data, content_type="application/json")
 
 
-def assert_error(response, status, error, **fields):
+def assert_error(
+    response: HttpResponse, status: int, error: str, **fields: str
+) -> None:
     assert response.status_code == status
     assert response.json() == {"error": error, **fields}
 
 
-def verify_migration():
+def verify_migration() -> None:
     old_target = [("game", "0003_game_move_history")]
     executor = MigrationExecutor(connection)
     executor.migrate(old_target)
@@ -91,7 +94,7 @@ def verify_migration():
             Game.objects.create(**invalid)
 
 
-def verify_create():
+def verify_create() -> None:
     for response in (client.post(games_url), post(games_url, {})):
         assert response.status_code == 201
         assert response.json()["forbidden_move_policy"] == "off"
@@ -103,7 +106,7 @@ def verify_create():
         )
 
 
-def prepare_overline(mode, policy):
+def prepare_overline(mode: GameMode, policy: str) -> tuple[UUID, str]:
     response = post(games_url, {"mode": mode.value, "forbidden_move_policy": policy})
     assert response.status_code == 201
     initial = response.json()
@@ -132,7 +135,7 @@ def prepare_overline(mode, policy):
     return game_id, game_url
 
 
-def verify_forbidden_move(mode, policy):
+def verify_forbidden_move(mode: GameMode, policy: str) -> None:
     cpu = mode is GameMode.CPU
     game_id, game_url = prepare_overline(mode, policy)
     before_history = repository.read_verified_history(game_id)
@@ -193,7 +196,7 @@ def verify_forbidden_move(mode, policy):
     assert replay == after.state
 
 
-def verify_no_legal_black_move(mode):
+def verify_no_legal_black_move(mode: GameMode) -> None:
     board = [[1 if (x + 2 * y) % 4 < 2 else 2 for x in range(15)] for y in range(15)]
     board[0][1:7] = [1, 1, 1, 0, 1, 1]
     board[14][14] = 0

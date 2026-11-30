@@ -210,7 +210,9 @@ Response `200 OK` returns the saved position after the human move. This example 
 }
 ```
 
-In Loss mode, submitting a forbidden black move returns the same full game response with the submitted black stone, revision incremented by one, `current_player: 1`, `status: "won"`, `winner: 2`, and the specific `result_reason`. If a white move under Warn leaves empty squares but no legal black move, the response shows the final white stone, `current_player: 2`, `status: "won"`, `winner: 2`, and `result_reason: "no_legal_black_move"`. The same outcome can be returned by the CPU endpoint.
+In Loss mode, submitting a forbidden black move returns the same full game response with the submitted black stone, revision incremented by one, `current_player: 1`, `status: "won"`, `winner: 2`, and the specific `result_reason`.
+
+In Warn mode, if a white move ends the game with a win, the response shows the final white stone, `current_player: 2`, `status: "won"`, and `winner: 2`. Completing five or more consecutive white stones takes precedence and returns `result_reason: null`, even if black has no legal move. If white did not complete a winning line and leaves empty squares with no legal black move, the response returns `result_reason: "no_legal_black_move"`. These outcomes also apply to the CPU endpoint.
 
 Warn rejects a forbidden black move with `409 Conflict`. The server keeps the saved board, turn, revision, and history as they were before the attempt. Example response.
 
