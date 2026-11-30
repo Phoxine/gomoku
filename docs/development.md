@@ -19,6 +19,10 @@ With the worktree's app container running, run the Python test suite from the re
 bash scripts/compose.sh exec app uv run pytest
 ```
 
+## Browser UI guidance
+
+Use the [Modern Web Guidance skill](../.agents/skills/modern-web-guidance/SKILL.md) when writing or reviewing browser UI. It queries Google's guides using a pinned CLI on the host with telemetry disabled. The CLI requires Node.js 22 or later. Install and run project Python dependencies through Compose as usual.
+
 ## Django management commands
 
 After [starting the isolated worktree environment](#development-setup), use these commands to check Django configuration and apply migrations.
