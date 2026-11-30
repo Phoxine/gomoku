@@ -57,6 +57,12 @@ bash scripts/start-local-server.sh
 
 The script creates a local root `.env` with this checkout's Compose project name and a database password when one does not exist, then starts the web stack and applies migrations. It defaults to port `8000`. To use another port, follow the [port settings above](#play-locally). You can also specify a port when starting the server, for example with `APP_PORT=8766 bash scripts/start-local-server.sh`. The script refuses to create a new project when it detects the legacy `gomoku` database volume without its environment file, preserving that volume. Stop the server with `bash scripts/compose.sh down`.
 
+## Modern Web Guidance release checks
+
+The [version check workflow](../.github/workflows/modern-web-guidance-version.yml) runs on the default branch on Mondays at 09:00 Taipei time. It can also be run manually from the default branch in GitHub Actions. It reads the project's CLI pin and compares it with npm's stable release. If the skill has yet to land on the default branch, the check skips. A registry or GitHub error fails the run so it can be investigated and retried.
+
+A newer version creates a version-specific upgrade issue unless it finds a matching tracking issue or an open PR on `infra/modern-web-guidance-<version>`. Use that branch name when starting an upgrade manually. The issue lists the upstream release and the validation steps for the upgrade PR.
+
 ## Python container image updates
 
 The [app Dockerfile](../docker/Dockerfile) and the [local documentation checker](../scripts/check-docs.sh) each pin the `python:3.14-slim` image by digest. Keep the pins explicit so each entry point can run independently and its image version is visible in the file that uses it.

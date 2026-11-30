@@ -64,6 +64,9 @@ jobs:
       - name: Test coverage report tooling
         run: python3 -m unittest discover -s scripts/tests -p coverage_report_test.py
 
+      - name: Test Modern Web Guidance release tracking
+        run: python3 -m unittest discover -s scripts/tests -p check_modern_web_guidance_version_test.py
+
       - name: Run Tests with Coverage
         id: python-tests
         run: docker compose exec -T app uv run pytest --cov=app --cov-config=/workspace/pyproject.toml --cov-report=xml tests
