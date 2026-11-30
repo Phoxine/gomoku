@@ -19,6 +19,23 @@ With the worktree's app container running, run the Python test suite from the re
 bash scripts/compose.sh exec app uv run pytest
 ```
 
+After initializing the worktree, run the web interaction suite in the same
+pinned Node.js 24 image used by GitHub CI.
+
+```bash
+bash scripts/compose.sh run --rm --no-deps -T --interactive=false web-test
+```
+
+Compose removes the test container after each run. The container mounts the
+worktree's test and game asset directories read-only and runs without a
+network connection. The first run may download the image.
+
+Before pushing any task branch, run the [full Stop hook](../.agents/skills/create-pr/SKILL.md#3-validate-before-pushing)
+against the intended commit. It runs Ruff format, Ruff lint, and pytest in the
+worktree's Compose app container and the web interaction suite in `web-test`. If
+a check fails, fix its first diagnostic, rerun that check, and then rerun the
+full hook with the app running.
+
 ## Browser UI guidance
 
 Use the [Modern Web Guidance skill](../.agents/skills/modern-web-guidance/SKILL.md) when writing or reviewing browser UI. It queries Google's guides using a pinned CLI on the host with telemetry disabled. The CLI requires Node.js 22 or later. Install and run project Python dependencies through Compose as usual.

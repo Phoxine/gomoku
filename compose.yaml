@@ -15,6 +15,16 @@ services:
         condition: service_healthy
     command: ["sh", "-c", "while :; do sleep 3600; done"]
 
+  web-test:
+    image: node:24.15.0-bookworm-slim@sha256:4e6b70dd6cbfc88c8157ba19aa3d9f9cce6ba4703576d55459e45efcbc9c5f5d
+    profiles: [test]
+    working_dir: /workspace
+    network_mode: none
+    volumes:
+      - ./scripts/tests:/workspace/scripts/tests:ro
+      - ./src/app/static/game:/workspace/src/app/static/game:ro
+    command: ["node", "--test", "scripts/tests/game_web_interactions_test.js"]
+
   db:
     image: postgres:17
     environment:
