@@ -54,6 +54,8 @@ if "ps" in args:
     sys.exit(0)
 if "exec" in args:
     sys.exit(int(os.environ.get("EXEC_FAIL", "0")))
+if args[-6:] == ["run", "--rm", "--no-deps", "-T", "--interactive=false", "web-test"]:
+    sys.exit(0)
 if "down" in args:
     sys.exit(0)
 sys.exit(99)
@@ -162,6 +164,7 @@ sys.exit(99)
         self.assertIn("'ruff', 'format'", calls)
         self.assertIn("'ruff', 'check'", calls)
         self.assertIn("'pytest'", calls)
+        self.assertIn("'run', '--rm', '--no-deps', '-T', '--interactive=false', 'web-test'", calls)
         self.env["EXEC_FAIL"] = "1"
         self.assertEqual(
             self.script(".codex/hooks/stop-validation.sh", ok=False).returncode, 2

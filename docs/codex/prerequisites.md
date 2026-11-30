@@ -4,6 +4,10 @@ Install `uv` on the host before using Codex with this repository. The
 PreToolUse hook runs the command policy through `uv`; the hook reports a clear
 error and exits if `uv` is unavailable.
 
+The [pre-push Stop hook](../../.agents/skills/create-pr/SKILL.md#3-validate-before-pushing)
+uses Docker Compose for its Node.js and Python checks. The first Node test run
+may need access to Docker Hub to fetch the pinned test image.
+
 ## Optional: allow writes to task worktrees
 
 When using the `workspace-write` sandbox, you can add the shared task worktree

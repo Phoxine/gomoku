@@ -26,7 +26,7 @@ Follow the [repository delivery policy](../../../AGENTS.md#git-and-pull-request-
 
 - Use the isolated Docker Compose environment assigned to this worktree. Never point commands at another worktree's project or database.
 - Before every push, ensure this worktree's Compose services are running with `bash scripts/compose.sh up --build -d`, then run `bash .codex/hooks/stop-validation.sh`.
-- The Stop hook runs formatting, lint, and the full test suite against this worktree's app container. If it fails, fix the issue in this branch and rerun the hook until it passes. If it prints `Skipping final validation`, validation did not run, even if the hook exits successfully. Do not push. Resolve the Compose startup issue, confirm `app` appears in `bash scripts/compose.sh ps --status running --services`, then rerun the hook and confirm formatting, lint, and tests completed without being skipped.
+- The Stop hook runs Ruff format, Ruff lint, and pytest against this worktree's app container, then runs the web interaction suite in the [one-off Compose test container](../../../docs/development.md#run-tests) also used by GitHub CI. Require all four checks on every push. If a check fails, fix the first diagnostic, rerun the failing check, and then rerun the full hook. If the hook prints `Skipping final validation`, validation did not run, even if the hook exits successfully. Do not push. Resolve the Compose startup issue, confirm `app` appears in `bash scripts/compose.sh ps --status running --services`, then rerun the hook and verify that all four checks completed.
 - If a validation fix changes repository files, review and commit those fixes as in step 2 before rerunning the full hook. Before pushing, confirm that all repository inputs used by validation, including source, tests, and configuration such as `pyproject.toml`, match the commit being pushed. If any inputs differ, rerun the full validation against the intended commit without including unrelated changes.
 - Run `git diff --check` and confirm the working tree contains no unintended changes before pushing.
 
@@ -74,7 +74,7 @@ For a push-only request, report the push and stop after cleanup. Continue to ste
 
   ## Validation
   <!-- List the checks, linters, and test suites that passed in the isolated worktree environment. -->
-  - [ ] Passed `.codex/hooks/stop-validation.sh` with formatting, lint, and tests completed (confirm no `Skipping final validation` message; a successful exit alone is insufficient)
+  - [ ] Passed `.codex/hooks/stop-validation.sh` with Ruff format, Ruff lint, pytest, and Node interaction tests completed (confirm no `Skipping final validation` message)
   - [ ] Verified diff against `origin/main` (no `.env`, secrets, or unrelated changes included)
   - [ ] Checked documentation against the implementation for changes to API behavior, database schemas, or game rules (if applicable)
 
