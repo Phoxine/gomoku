@@ -19,15 +19,20 @@ With the worktree's app container running, run the Python test suite from the re
 bash scripts/compose.sh exec app uv run pytest
 ```
 
-Run the web interaction suite from the worktree root with host [Node.js 24 or later](codex/prerequisites.md).
+After initializing the worktree, run the web interaction suite in the same
+pinned Node.js 24 image used by GitHub CI.
 
 ```bash
-node --test scripts/tests/game_web_interactions_test.js
+bash scripts/compose.sh run --rm --no-deps -T --interactive=false web-test
 ```
+
+Compose removes the test container after each run. The container mounts the
+worktree's test and game asset directories read-only and runs without a
+network connection. The first run may download the image.
 
 Before pushing any task branch, run the [full Stop hook](../.agents/skills/create-pr/SKILL.md#3-validate-before-pushing)
 against the intended commit. It runs Ruff format, Ruff lint, and pytest in the
-worktree's Compose app container and the web interaction suite on the host. If
+worktree's Compose app container and the web interaction suite in `web-test`. If
 a check fails, fix its first diagnostic, rerun that check, and then rerun the
 full hook with the app running.
 

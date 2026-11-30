@@ -69,7 +69,7 @@ jobs:
         run: docker compose exec -T app uv run pytest --cov=app --cov-config=/workspace/pyproject.toml --cov-report=xml tests
 
       - name: Run Game Web Interaction Tests
-        run: node --test scripts/tests/game_web_interactions_test.js
+        run: docker compose run --rm --no-deps -T --interactive=false web-test
 
       - name: Test Stop hook validation
         run: python3 -m unittest discover -s scripts/tests -p stop_validation_test.py
