@@ -36,6 +36,12 @@ worktree's Compose app container and the web interaction suite in `web-test`. If
 a check fails, fix its first diagnostic, rerun that check, and then rerun the
 full hook with the app running.
 
+## Browser UI guidance
+
+Use the [Modern Web Guidance skill](../.agents/skills/modern-web-guidance/SKILL.md) when writing or reviewing browser UI. Its [CLI wrapper](../scripts/modern-web-guidance.sh) runs the pinned package and disables telemetry in a [one-off Node container](../compose.guidance.yaml). It needs Docker Compose on the host. It can run before worktree environment initialization.
+
+The first invocation may pull the image from Docker Hub and download the CLI from npm. The worktree's guidance project keeps a dedicated npm cache volume for later runs. When the CLI writes a long guide to a temporary file, read it at the reported path under `.modern-web-guidance/`. These ignored files can be removed after use. The guidance container mounts only its output directory and its npm cache.
+
 ## Django management commands
 
 After [starting the isolated worktree environment](#development-setup), use these commands to check Django configuration and apply migrations.
