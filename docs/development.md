@@ -19,6 +19,18 @@ With the worktree's app container running, run the Python test suite from the re
 bash scripts/compose.sh exec app uv run pytest
 ```
 
+Run the web interaction suite from the worktree root with host [Node.js 24 or later](codex/prerequisites.md).
+
+```bash
+node --test scripts/tests/game_web_interactions_test.js
+```
+
+Before pushing any task branch, run the [full Stop hook](../.agents/skills/create-pr/SKILL.md#3-validate-before-pushing)
+against the intended commit. It runs Ruff format, Ruff lint, and pytest in the
+worktree's Compose app container and the web interaction suite on the host. If
+a check fails, fix its first diagnostic, rerun that check, and then rerun the
+full hook with the app running.
+
 ## Django management commands
 
 After [starting the isolated worktree environment](#development-setup), use these commands to check Django configuration and apply migrations.

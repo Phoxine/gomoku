@@ -62,10 +62,14 @@ If a check fails, inspect its first diagnostic and reproduce it with the stage's
 
 - [x] 2026-11-27 Identified the local validation gap from PR #102 and the existing GitHub command.
 - [x] 2026-11-30 Verified the existing suite on Node.js v24.15.0. All 17 tests passed.
-- [ ] Draft the developer workflow documentation.
-- [ ] Implement, review, and verify the hook and regression tests.
+- [x] 2026-11-30 Drafted the host and pre-push documentation, and validated the create-pr skill format.
+- [x] 2026-11-30 Implemented the hook and verified it on the isolated Compose stack with host Node.js v24.15.0.
 - [ ] Record actual results and move this plan to the completed directory.
 
 ## Outcomes and retrospective
 
-Implementation is pending. Record the working Node.js version, the successful hook run, the rejected fixtures and diagnostics, the result of the recovery case, and the final GitHub CI result.
+The full Stop hook passed Ruff format, Ruff lint, 290 pytest tests, and 19 Node interaction tests using host Node.js v24.15.0.
+
+The seven hook fixture tests passed in the app container. Missing Node, unsupported and malformed versions, and a failing version command stopped validation before the test stages. A simulated Node assertion was visible on stderr with exit status 2. Running the same fixture with the failure removed passed all stages and returned the success JSON. Each Python stage still fails fast, and a stopped app still returns the existing skip response.
+
+The implementation PR tracks the GitHub CI run.

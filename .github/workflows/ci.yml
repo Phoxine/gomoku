@@ -71,6 +71,9 @@ jobs:
       - name: Run Game Web Interaction Tests
         run: node --test scripts/tests/game_web_interactions_test.js
 
+      - name: Test Stop hook validation
+        run: python3 -m unittest discover -s scripts/tests -p stop_validation_test.py
+
       - name: Check Python coverage report
         id: coverage-report
         if: ${{ !cancelled() && steps.python-tests.outcome == 'success' }}

@@ -4,6 +4,11 @@ Install `uv` on the host before using Codex with this repository. The
 PreToolUse hook runs the command policy through `uv`; the hook reports a clear
 error and exits if `uv` is unavailable.
 
+Install a stable Node.js release at version 24 or later on the host for the
+[pre-push Stop hook](../../.agents/skills/create-pr/SKILL.md#3-validate-before-pushing).
+Run `node --version` from the task worktree to verify the version available on
+your PATH. The web interaction tests use Node's built-in test runner.
+
 ## Optional: allow writes to task worktrees
 
 When using the `workspace-write` sandbox, you can add the shared task worktree
