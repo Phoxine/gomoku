@@ -59,6 +59,15 @@ if "down" in args:
 sys.exit(99)
 """)
         docker.chmod(0o755)
+        node = bin_dir / "node"
+        node.write_text("""#!/bin/bash
+case "$*" in
+  --version) echo v24.0.0 ;;
+  "--test scripts/tests/game_web_interactions_test.js") exit 0 ;;
+  *) exit 1 ;;
+esac
+""")
+        node.chmod(0o755)
         self.env["PATH"] = str(bin_dir) + os.pathsep + self.env["PATH"]
         self.run_command("git", "init", "-b", "infra/original")
 

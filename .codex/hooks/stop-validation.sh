@@ -48,6 +48,20 @@ if ! grep -qx app <<< "$running_services"; then
   exit 0
 fi
 
+if ! command -v node >/dev/null; then
+  echo "Final validation failed: Node.js is missing from PATH. Install Node.js 24 or later and verify with node --version. See docs/codex/prerequisites.md." >&2
+  exit 2
+fi
+
+if ! node_version="$(node --version)"; then
+  echo "Final validation failed: node --version could not run. Select Node.js 24 or later. See docs/codex/prerequisites.md." >&2
+  exit 2
+fi
+if [[ ! "$node_version" =~ ^v([1-9][0-9]*)\.[0-9]+\.[0-9]+$ ]] || (( BASH_REMATCH[1] < 24 )); then
+  printf 'Final validation failed: unsupported Node.js version %q. Use a stable release at version 24 or later. See docs/codex/prerequisites.md.\n' "$node_version" >&2
+  exit 2
+fi
+
 # 1. Validate code formatting
 echo "🧼 Checking code formatting with ruff..." >&2
 "${compose[@]}" exec -T app uv run ruff format --check app/ tests/ >&2 || exit 2
@@ -59,5 +73,12 @@ echo "🔍 Linting code with ruff..." >&2
 # 3. Execute unit tests
 echo "🧪 Running unit tests with pytest..." >&2
 "${compose[@]}" exec -T app uv run pytest >&2 || exit 2
+
+# 4. Verify game web interactions on the host
+echo "🧪 Running Node.js game web interaction tests..." >&2
+if ! node --test scripts/tests/game_web_interactions_test.js >&2; then
+  echo "Final validation failed: Node.js game web interaction tests failed." >&2
+  exit 2
+fi
 
 printf '{}\n'

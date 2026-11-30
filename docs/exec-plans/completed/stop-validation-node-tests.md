@@ -9,7 +9,7 @@ Every task-branch push should run the same Node interaction suite that GitHub ru
 ## Decisions
 
 - Use the host Node.js executable to run the repository-owned `node --test scripts/tests/game_web_interactions_test.js` command from the worktree root. It uses the built-in Node test runner. Keep Ruff and pytest in the isolated Compose app container.
-- Propose Node.js 24 or later as the local validation baseline, verified on Node.js 24. Document the minimum and check it before running tests. Report the missing executable or unsupported version with the expected minimum and a link or path to the host prerequisites.
+- Use stable Node.js 24 or later as the local validation baseline, verified on Node.js 24. Document the minimum and check it before running tests. Report the missing executable or unsupported version with the expected minimum and a link or path to the host prerequisites.
 - Run the Node check on every full Stop hook invocation, including documentation-only pushes, once the running-app check passes. Preserve existing skip behavior for sessions without a configured, running app. For any push, the delivery workflow requires the app to be running and rejects a skipped hook.
 - Preserve the hook's structured stdout. Print stage progress, Node output, and failure diagnostics to stderr. Missing Node.js, an unsupported version, and any failed check return a failing status. Keep the existing GitHub Node test as a separate check after push.
 
@@ -56,16 +56,20 @@ If a check fails, inspect its first diagnostic and reproduce it with the stage's
 | PR | Deliverables and acceptance |
 | --- | --- |
 | Plan | This execution plan on `plan/stop-validation-node-tests`, with documentation checks and full existing push validation. |
-| Implementation | Hook, host prerequisites, delivery instructions, regression tests, and CI wiring for the new hook tests. Deliver together so documented requirements are enforced and covered by CI. |
+| [Implementation PR #106](https://github.com/Phoxine/gomoku/pull/106) | Hook, host prerequisites, delivery instructions, regression tests, and CI wiring for the new hook tests. |
 
 ## Progress and review
 
 - [x] 2026-11-27 Identified the local validation gap from PR #102 and the existing GitHub command.
 - [x] 2026-11-30 Verified the existing suite on Node.js v24.15.0. All 17 tests passed.
-- [ ] Draft the developer workflow documentation.
-- [ ] Implement, review, and verify the hook and regression tests.
-- [ ] Record actual results and move this plan to the completed directory.
+- [x] 2026-11-30 Drafted the host and pre-push documentation, and validated the create-pr skill format.
+- [x] 2026-11-30 Implemented and reviewed the hook, then verified it on the isolated Compose stack with host Node.js v24.15.0.
+- [x] 2026-11-30 Verified the GitHub CI run and moved this plan to the completed directory.
 
 ## Outcomes and retrospective
 
-Implementation is pending. Record the working Node.js version, the successful hook run, the rejected fixtures and diagnostics, the result of the recovery case, and the final GitHub CI result.
+The full Stop hook passed Ruff format, Ruff lint, 290 pytest tests, and 19 Node interaction tests using host Node.js v24.15.0.
+
+The seven hook fixture tests passed in the app container. Missing Node, unsupported and malformed versions, and a failing version command stopped validation before the test stages. A simulated Node assertion was visible on stderr with exit status 2. Running the same fixture with the failure removed passed all stages and returned the success JSON. Each Python stage still fails fast, and a stopped app still returns the existing skip response.
+
+The [GitHub CI run for implementation commit `ba3fcec`](https://github.com/Phoxine/gomoku/actions/runs/46343605989) passed. The Code Quality & Testing job ran both the real Node interaction suite and the Stop hook fixtures. The local hook now covers the same interaction suite before push.
