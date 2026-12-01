@@ -43,7 +43,7 @@
     <section class="play-area" aria-label="Game board">
       <div class="board-top"><span><span class="tiny-square"></span> THE BOARD</span><span>15 × 15 GRID</span></div>
       <div class="board-frame"><div class="board" id="board" role="grid" aria-label="Gomoku board" aria-describedby="board-hint"></div></div>
-      <p class="board-hint" id="board-hint"><span class="scroll-hint">Scroll sideways to see the full board. </span>Use arrow keys to inspect intersections. Press Enter or Space to play on an available intersection.</p>
+      <p class="board-hint" id="board-hint"><span id="board-scroll-hint" hidden>Scroll sideways to see the full board. </span>Use arrow keys to inspect intersections. Press Enter or Space to play on an available intersection.</p>
       <div class="board-bottom"><span>FIVE IN A ROW WINS</span><span>HORIZONTAL &nbsp; / &nbsp; VERTICAL &nbsp; / &nbsp; DIAGONAL</span></div>
       <div class="game-meta"><span>GAME ID</span><code id="current-id">—</code><button type="button" id="copy-id" aria-disabled="true">Copy ID ↗</button><button type="button" id="refresh-game" aria-disabled="true">Refresh ↻</button></div>
     </section>

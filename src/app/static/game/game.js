@@ -374,6 +374,21 @@
     });
   });
   render();
+  const boardFrame = board.parentElement;
+  const scrollHint = document.getElementById("board-scroll-hint");
+  if (boardFrame && scrollHint) {
+    const updateScrollHint = () => {
+      scrollHint.hidden = boardFrame.scrollWidth <= boardFrame.clientWidth;
+    };
+    updateScrollHint();
+    if (typeof ResizeObserver === "function") {
+      const observer = new ResizeObserver(updateScrollHint);
+      observer.observe(boardFrame);
+      observer.observe(board);
+    } else {
+      window.addEventListener("resize", updateScrollHint);
+    }
+  }
   const saved = remembered();
   if (saved) perform(() => load(saved));
 })();
