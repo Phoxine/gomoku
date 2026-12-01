@@ -121,6 +121,7 @@
   }
 
   function render() {
+    const focusedControl = document.activeElement;
     const active = game && game.status === "in_progress";
     const cpu = game?.mode === "cpu";
     const pending = cpuPending();
@@ -175,6 +176,10 @@
       status(`${game.current_player === 1 ? "Black" : "White"} to play`);
       help.textContent = "Choose an empty intersection.";
     }
+    if ((focusedControl === retryButton && retryButton.hidden) ||
+        (focusedControl === resultDetails && resultDetails.hidden)) {
+      cells[focusedCell].button.focus();
+    }
   }
 
   async function perform(action, moveButton) {
@@ -189,15 +194,11 @@
       else message.textContent = error instanceof Error ? error.message : "Could not connect. Please try again.";
     }
     finally {
-      const focusedControl = document.activeElement;
       busy = false; render();
       if (warning) {
         showForbiddenNotice(warning.reason, false, moveButton);
       } else if (game !== previousGame && !resultDetails.hidden) {
         showForbiddenNotice(game.result_reason, true, resultDetails);
-      } else if ((focusedControl === retryButton && retryButton.hidden) ||
-                 (focusedControl === resultDetails && resultDetails.hidden)) {
-        cells[focusedCell].button.focus();
       }
     }
   }
