@@ -4,6 +4,8 @@ Two players take turns on the same device. Select **New game** to start with an 
 
 Hover over an empty intersection where you can play to preview a translucent stone in the current player's color. The preview switches between black and white as turns change. Occupied intersections and a completed board show no preview.
 
+Press Tab to enter or leave the board. Use the arrow keys to inspect intersections, including occupied ones and the final board. Press Enter or Space on an available intersection to place a stone. While the game is saving a move or waiting for the CPU, you can still inspect the board.
+
 ## Optional black forbidden moves
 
 Before starting a two-player or CPU game, select **Enable black forbidden moves** to choose **Warn and retry** or **Immediate loss**. The initial consequence is **Warn and retry**. Leaving the checkbox clear uses the default five-or-more rule. [CPU game](local-cpu-game.md)

@@ -3,6 +3,8 @@
   const board = document.getElementById("board");
   const message = document.getElementById("message");
   const idInput = document.getElementById("game-id");
+  const restoreForm = document.getElementById("restore-game");
+  const idError = document.getElementById("game-id-error");
   const currentId = document.getElementById("current-id");
   const newButton = document.getElementById("new-game");
   const loadButton = document.getElementById("load-game");
@@ -27,6 +29,7 @@
   let csrfReady = false;
   const cells = [];
   let focusedCell = 0;
+  let dialogTarget;
   const policyLabels = { off: "Off", warn: "Warn and retry", loss: "Immediate loss" };
   const forbiddenReasons = {
     overline: "Overline. Black forms a row of six or more stones.",
@@ -90,23 +93,30 @@
     return response.json();
   }
 
-  function nearestAvailable(index) {
-    return cells.filter(({ button }) => !button.disabled).sort((a, b) => {
-      const distance = (cell) => Math.abs(cell.x - index % 15) + Math.abs(cell.y - Math.floor(index / 15));
-      return distance(a) - distance(b);
-    })[0];
+  function setUnavailable(button, disabled) {
+    button.setAttribute("aria-disabled", String(disabled));
+  }
+
+  function unavailable(button) {
+    return button.getAttribute("aria-disabled") === "true";
+  }
+
+  function clearIdError() {
+    idInput.removeAttribute("aria-invalid");
+    idError.textContent = "";
   }
 
   function cpuPending() {
     return game?.mode === "cpu" && game.status === "in_progress" && game.current_player === 2;
   }
 
-  function showForbiddenNotice(reason, loss = false) {
+  function showForbiddenNotice(reason, loss, target) {
     forbiddenTitle.textContent = loss ? "White wins by forbidden move" : "Forbidden move";
     forbiddenExplanation.textContent = forbiddenReasons[reason] || "This move is forbidden for black.";
     forbiddenNext.textContent = loss ? "" : "Black keeps the turn.";
     forbiddenNext.hidden = loss;
     forbiddenDismiss.textContent = loss ? "Back to board" : "Choose another move";
+    dialogTarget = target;
     forbiddenDialog.showModal();
   }
 
@@ -118,28 +128,20 @@
     for (const { button, x, y } of cells) {
       const value = game ? game.board[y][x] : 0;
       button.className = `cell${value === 1 ? " black" : value === 2 ? " white" : ""}`;
-      button.disabled = busy || !active || pending || syncRequired || value !== 0;
+      setUnavailable(button, busy || !active || pending || syncRequired || value !== 0);
       button.setAttribute("aria-label", `Row ${y + 1}, column ${x + 1}, ${value === 1 ? "black stone" : value === 2 ? "white stone" : "empty"}`);
     }
-    if (!cells[focusedCell] || cells[focusedCell].button.disabled) {
-      const available = nearestAvailable(focusedCell);
-      if (available) focusedCell = available.y * 15 + available.x;
-    }
-    for (const cell of cells) cell.button.tabIndex = cell.y * 15 + cell.x === focusedCell ? 0 : -1;
-    newButton.disabled = busy;
-    loadButton.disabled = busy;
-    refreshButton.disabled = busy || !game;
-    copyButton.disabled = busy || !game;
-    modeSelect.disabled = busy;
-    enableForbiddenMoves.disabled = busy;
+    setUnavailable(newButton, busy);
+    setUnavailable(loadButton, busy);
+    setUnavailable(refreshButton, busy || !game);
+    setUnavailable(copyButton, busy || !game);
     forbiddenOptions.hidden = !enableForbiddenMoves.checked;
-    forbiddenConsequence.disabled = busy || forbiddenOptions.hidden;
     activePolicy.hidden = !game;
     activePolicy.textContent = game ? `Black forbidden moves: ${policyLabels[game.forbidden_move_policy ?? "off"]}` : "";
     resultDetails.hidden = !Object.hasOwn(forbiddenReasons, game?.result_reason);
-    resultDetails.disabled = busy;
+    setUnavailable(resultDetails, busy);
     retryButton.hidden = !syncRequired && !pending;
-    retryButton.disabled = busy || retryButton.hidden;
+    setUnavailable(retryButton, busy || retryButton.hidden);
     retryButton.textContent = syncRequired ? "Reload saved game" : "Retry CPU turn";
     currentId.textContent = game ? game.id : "—";
     const caption = document.getElementById("card-caption");
@@ -175,7 +177,7 @@
     }
   }
 
-  async function perform(action, restoreBoardFocus = false) {
+  async function perform(action, moveButton) {
     if (busy) return;
     const previousGame = game;
     let warning;
@@ -187,21 +189,21 @@
       else message.textContent = error instanceof Error ? error.message : "Could not connect. Please try again.";
     }
     finally {
+      const focusedControl = document.activeElement;
       busy = false; render();
       if (warning) {
-        showForbiddenNotice(warning.reason);
+        showForbiddenNotice(warning.reason, false, moveButton);
       } else if (game !== previousGame && !resultDetails.hidden) {
-        showForbiddenNotice(game.result_reason, true);
-      } else if (restoreBoardFocus && (!document.activeElement || document.activeElement === document.body)) {
-        const available = nearestAvailable(focusedCell);
-        if (available) available.button.focus();
-        else if (!retryButton.hidden) retryButton.focus();
-        else newButton.focus();
+        showForbiddenNotice(game.result_reason, true, resultDetails);
+      } else if ((focusedControl === retryButton && retryButton.hidden) ||
+                 (focusedControl === resultDetails && resultDetails.hidden)) {
+        cells[focusedCell].button.focus();
       }
     }
   }
 
   function setGame(saved) {
+    clearIdError();
     game = saved;
     syncRequired = false;
     remember(game.id);
@@ -271,34 +273,42 @@
     await advanceCpu();
   }
 
+  const directions = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
   for (let y = 0; y < 15; y++) {
+    const row = document.createElement("div");
+    row.className = "board-row";
+    row.setAttribute("role", "row");
     for (let x = 0; x < 15; x++) {
+      const cell = document.createElement("div");
+      cell.setAttribute("role", "gridcell");
       const button = document.createElement("button");
+      const index = y * 15 + x;
       button.type = "button";
-      button.addEventListener("focus", () => { focusedCell = y * 15 + x; render(); });
+      button.tabIndex = index === focusedCell ? 0 : -1;
+      button.addEventListener("focus", () => {
+        cells[focusedCell].button.tabIndex = -1;
+        focusedCell = index;
+        button.tabIndex = 0;
+      });
       button.addEventListener("keydown", (event) => {
-        const directions = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-        const direction = directions[event.key];
-        if (!direction) return;
+        const direction = Object.hasOwn(directions, event.key) && directions[event.key];
+        if (!direction || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        const nextX = x + direction[0];
+        const nextY = y + direction[1];
+        if (nextX < 0 || nextX >= 15 || nextY < 0 || nextY >= 15) return;
         event.preventDefault();
-        if (direction[0]) {
-          for (let index = y * 15 + x + direction[0]; index >= 0 && index < cells.length; index += direction[0]) {
-            if (!cells[index].button.disabled) { cells[index].button.focus(); break; }
-          }
-        } else {
-          for (let nextY = y + direction[1]; nextY >= 0 && nextY < 15; nextY += direction[1]) {
-            const next = cells[nextY * 15 + x].button;
-            if (!next.disabled) { next.focus(); break; }
-          }
-        }
+        const next = cells[nextY * 15 + nextX].button;
+        next.focus({ preventScroll: true });
+        next.scrollIntoView?.({ block: "nearest", inline: "nearest" });
       });
       button.addEventListener("click", () => {
-        if (button.disabled || busy || !game || cpuPending() || syncRequired) return;
-        const restoreFocus = document.activeElement === button;
-        return perform(() => placeMove(x, y), restoreFocus);
+        if (!unavailable(button)) return perform(() => placeMove(x, y), button);
       });
-      board.appendChild(button); cells.push({ button, x, y });
+      cell.appendChild(button);
+      row.appendChild(cell);
+      cells.push({ button, x, y });
     }
+    board.appendChild(row);
   }
   enableForbiddenMoves.addEventListener("change", render);
   newButton.addEventListener("click", () => perform(async () => {
@@ -308,23 +318,60 @@
     });
     setGame(created);
   }));
-  loadButton.addEventListener("click", () => perform(() => load(idInput.value.trim())));
-  idInput.addEventListener("keydown", (event) => { if (event.key === "Enter") loadButton.click(); });
-  refreshButton.addEventListener("click", () => perform(() => load(game.id)));
-  retryButton.addEventListener("click", () => perform(() => load(game.id), true));
-  resultDetails.addEventListener("click", () => showForbiddenNotice(game.result_reason, true));
-  forbiddenDialog.addEventListener("close", () => {
-    if (resultDetails.hidden) nearestAvailable(focusedCell)?.button.focus();
-    else resultDetails.focus();
+  idInput.addEventListener("input", clearIdError);
+  restoreForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (unavailable(loadButton)) return;
+    clearIdError();
+    const submittedId = idInput.value.trim();
+    return perform(async () => {
+      try {
+        await load(submittedId);
+      } catch (error) {
+        if (uuidPattern.test(submittedId) && error.code !== "game_not_found") throw error;
+        if (idInput.value.trim() === submittedId) {
+          idInput.setAttribute("aria-invalid", "true");
+          idError.textContent = error.message;
+        }
+      }
+    });
   });
-  copyButton.addEventListener("click", () => perform(async () => {
-    try {
-      await navigator.clipboard.writeText(game.id);
-      message.textContent = "Game ID copied.";
-    } catch {
-      message.textContent = "Copy the game ID shown below the board.";
+  refreshButton.addEventListener("click", () => {
+    if (!unavailable(refreshButton)) return perform(() => load(game.id));
+  });
+  retryButton.addEventListener("click", () => {
+    if (!unavailable(retryButton)) return perform(() => load(game.id));
+  });
+  resultDetails.addEventListener("click", () => {
+    if (!unavailable(resultDetails)) showForbiddenNotice(game.result_reason, true, resultDetails);
+  });
+  forbiddenDialog.addEventListener("close", () => {
+    let target = dialogTarget;
+    if (!target || unavailable(target)) {
+      const origin = cells.find(({ button }) => button === dialogTarget) ?? cells[focusedCell];
+      let nearest = Infinity;
+      for (const { button, x, y } of cells) {
+        const distance = Math.abs(x - origin.x) + Math.abs(y - origin.y);
+        if (!unavailable(button) && distance < nearest) {
+          target = button;
+          nearest = distance;
+        }
+      }
     }
-  }));
+    (target ?? cells[focusedCell].button).focus();
+    dialogTarget = undefined;
+  });
+  copyButton.addEventListener("click", () => {
+    if (unavailable(copyButton)) return;
+    return perform(async () => {
+      try {
+        await navigator.clipboard.writeText(game.id);
+        message.textContent = "Game ID copied.";
+      } catch {
+        message.textContent = "Copy the game ID shown below the board.";
+      }
+    });
+  });
   render();
   const saved = remembered();
   if (saved) perform(() => load(saved));

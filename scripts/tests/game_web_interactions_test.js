@@ -17,6 +17,14 @@ function state(stone = 0) {
   return { id, board, current_player: stone ? 2 : 1, status: "in_progress", winner: null };
 }
 
+function boardCells(board) {
+  return board.children.flatMap((row) => row.children.map((cell) => cell.children[0]));
+}
+
+function unavailable(element) {
+  return element.getAttribute("aria-disabled") === "true";
+}
+
 function page({ saved = null, responder, clipboard }) {
   class Element {
     constructor(name) {
@@ -40,12 +48,21 @@ function page({ saved = null, responder, clipboard }) {
         this.listeners.focus?.();
       }
     }
-    keydown(key) {
+    keydown(key, modifiers = {}) {
       let prevented = false;
-      this.listeners.keydown?.({ key, preventDefault() { prevented = true; } });
+      this.listeners.keydown?.({ key, ...modifiers, preventDefault() { prevented = true; } });
+      if (!prevented && (key === "Enter" || key === " ")) this.click();
       return prevented;
     }
     setAttribute(name, value) { this[name] = value; }
+    getAttribute(name) { return this[name] ?? null; }
+    removeAttribute(name) { delete this[name]; }
+    submit() {
+      let prevented = false;
+      const result = this.listeners.submit({ preventDefault() { prevented = true; } });
+      assert.equal(prevented, true);
+      return result;
+    }
     appendChild(child) { this.children.push(child); }
     addEventListener(type, fn) { this.listeners[type] = fn; }
     click() { if (!this.disabled) return this.listeners.click?.(); }
@@ -111,7 +128,7 @@ test("CPU mode renders the human move before requesting white and guards the boa
     responder(url) {
       if (url.endsWith("/moves/")) return response(cpuState(1));
       if (url.endsWith("/cpu-move/")) {
-        const cells = app.elements.get("board").children;
+        const cells = boardCells(app.elements.get("board"));
         assert.equal(cells[0].className, "cell black");
         assert.equal(app.elements.get("status-text").textContent, "CPU to play (white)");
         return new Promise((resolve) => { completeCpu = resolve; });
@@ -123,7 +140,7 @@ test("CPU mode renders the human move before requesting white and guards the boa
   await app.elements.get("new-game").click();
   assert.deepEqual(JSON.parse(app.calls.at(-1).options.body),
     { mode: "cpu", forbidden_move_policy: "off" });
-  const cells = app.elements.get("board").children;
+  const cells = boardCells(app.elements.get("board"));
   cells[0].focus();
   const turn = cells[0].click();
   await new Promise((resolve) => setImmediate(resolve));
@@ -131,17 +148,23 @@ test("CPU mode renders the human move before requesting white and guards the boa
     '{"x":0,"y":0,"expected_revision":0}');
   assert.equal(app.calls.at(-1).options.body, '{"expected_revision":1}');
   assert.equal(app.calls.at(-1).options.headers["X-CSRFToken"], "test-token");
-  assert.ok(cells.every((cell) => cell.disabled));
+  assert.ok(cells.every(unavailable));
   const callCount = app.calls.length;
   cells[1].listeners.click();
-  cells[0].keydown("ArrowRight");
+  assert.equal(cells[0].keydown("ArrowRight"), true);
+  assert.equal(app.document.activeElement, cells[1]);
   assert.equal(app.calls.length, callCount);
+  const retry = app.elements.get("retry-turn");
+  assert.equal(retry.hidden, false);
+  retry.focus();
+  assert.equal(app.document.activeElement, retry);
   completeCpu(response(cpuState(2)));
   await turn;
+  assert.equal(retry.hidden, true);
   assert.equal(cells[1].className, "cell white");
   assert.equal(app.elements.get("status-text").textContent, "Your turn (black)");
-  assert.ok(cells.includes(app.document.activeElement));
-  assert.equal(app.document.activeElement.disabled, false);
+  assert.equal(app.document.activeElement, cells[1]);
+  assert.equal(unavailable(cells[1]), true);
 });
 
 test("interrupted CPU advance keeps the saved board and retries from a fresh GET", async () => {
@@ -158,9 +181,9 @@ test("interrupted CPU advance keeps the saved board and retries from a fresh GET
   });
   await new Promise((resolve) => setImmediate(resolve));
   const retry = app.elements.get("retry-turn");
-  const cells = app.elements.get("board").children;
+  const cells = boardCells(app.elements.get("board"));
   assert.equal(cells[0].className, "cell black");
-  assert.ok(cells.every((cell) => cell.disabled));
+  assert.ok(cells.every(unavailable));
   assert.equal(retry.hidden, false);
   assert.match(app.elements.get("message").textContent, /interrupted/);
   retry.focus();
@@ -192,7 +215,7 @@ test("a warned forbidden move restores black's focus without advancing the CPU",
   assert.deepEqual(JSON.parse(app.calls.at(-1).options.body),
     { mode: "cpu", forbidden_move_policy: "warn" });
 
-  const cell = elements.get("board").children[224];
+  const cell = boardCells(elements.get("board"))[224];
   cell.focus();
   await cell.click();
   assert.deepEqual(JSON.parse(app.calls.at(-1).options.body),
@@ -208,7 +231,7 @@ test("a warned forbidden move restores black's focus without advancing the CPU",
   assert.ok(app.calls.every(({ url }) => !url.endsWith("/cpu-move/")));
 
   dialog.close();
-  assert.equal(cell.disabled, false);
+  assert.equal(unavailable(cell), false);
   assert.equal(app.document.activeElement, cell);
 });
 
@@ -234,15 +257,15 @@ test("a forbidden loss stops play and reopens the saved white win details", asyn
     { mode: "cpu", forbidden_move_policy: "loss" });
 
   const board = elements.get("board");
-  await board.children[0].click();
+  await boardCells(board)[0].click();
   const dialog = elements.get("forbidden-dialog");
   const details = elements.get("result-details");
   assert.equal(dialog.open, true);
   assert.equal(elements.get("forbidden-title").textContent, "White wins by forbidden move");
   assert.match(elements.get("forbidden-explanation").textContent, /Overline/);
-  assert.equal(board.children[0].className, "cell black");
+  assert.equal(boardCells(board)[0].className, "cell black");
   assert.equal(board.dataset.currentPlayer, "");
-  assert.ok(board.children.every((cell) => cell.disabled));
+  assert.ok(boardCells(board).every(unavailable));
   assert.equal(details.hidden, false);
   dialog.close();
   assert.equal(app.document.activeElement, details);
@@ -250,11 +273,14 @@ test("a forbidden loss stops play and reopens the saved white win details", asyn
   assert.equal(dialog.open, true);
 
   dialog.close();
+  assert.equal(app.document.activeElement, details);
   await elements.get("refresh-game").click();
   assert.equal(app.calls.at(-1).url, `/api/v1/games/${id}/`);
   assert.equal(dialog.open, true);
   assert.match(elements.get("forbidden-explanation").textContent, /Overline/);
   assert.ok(app.calls.every(({ url }) => !url.endsWith("/cpu-move/")));
+  dialog.close();
+  assert.equal(app.document.activeElement, details);
 });
 
 test("retry after a committed CPU response was lost observes the new board without another POST", async () => {
@@ -272,7 +298,7 @@ test("retry after a committed CPU response was lost observes the new board witho
   await new Promise((resolve) => setImmediate(resolve));
   await app.elements.get("retry-turn").click();
   assert.equal(app.calls.filter(({ url }) => url.endsWith("/cpu-move/")).length, 1);
-  assert.equal(app.elements.get("board").children[1].className, "cell white");
+  assert.equal(boardCells(app.elements.get("board"))[1].className, "cell white");
   assert.equal(app.elements.get("status-text").textContent, "Your turn (black)");
 });
 
@@ -292,7 +318,7 @@ test("stale CPU response advances the newly observed pending revision", async ()
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(revisions, [1, 3]);
   assert.equal(app.elements.get("status-text").textContent, "Your turn (black)");
-  assert.equal(app.elements.get("board").children[3].className, "cell white");
+  assert.equal(boardCells(app.elements.get("board"))[3].className, "cell white");
 });
 
 test("lost human move response blocks placement until the saved game can be confirmed", async () => {
@@ -310,15 +336,15 @@ test("lost human move response blocks placement until the saved game can be conf
   });
   app.elements.get("game-mode").value = "cpu";
   await app.elements.get("new-game").click();
-  const cells = app.elements.get("board").children;
+  const cells = boardCells(app.elements.get("board"));
   await cells[0].click();
-  assert.ok(cells.every((cell) => cell.disabled));
+  assert.ok(cells.every(unavailable));
   assert.equal(app.elements.get("retry-turn").textContent, "Reload saved game");
   readable = true;
   await app.elements.get("retry-turn").click();
   assert.equal(cells[0].className, "cell black");
   assert.equal(cells[1].className, "cell white");
-  assert.equal(cells[2].disabled, false);
+  assert.equal(unavailable(cells[2]), false);
 });
 
 for (const [mover, winner] of [["human", 1], ["CPU", 2], ["human", null]]) {
@@ -336,9 +362,9 @@ for (const [mover, winner] of [["human", 1], ["CPU", 2], ["human", null]]) {
     });
     app.elements.get("game-mode").value = "cpu";
     await app.elements.get("new-game").click();
-    const cells = app.elements.get("board").children;
+    const cells = boardCells(app.elements.get("board"));
     await cells[0].click();
-    assert.ok(cells.every((cell) => cell.disabled));
+    assert.ok(cells.every(unavailable));
     assert.equal(app.elements.get("status-text").textContent,
       winner === 2 ? "CPU wins!" : winner === 1 ? "You win!" : "It's a draw");
     assert.equal(app.calls.filter(({ url }) => url.endsWith("/cpu-move/")).length,
@@ -382,8 +408,8 @@ test("creates a game, stores it, and posts a move with CSRF", async () => {
     },
   });
   const board = app.elements.get("board");
-  assert.equal(board.children.length, 225);
-  assert.equal(board.children[0].disabled, true);
+  assert.equal(boardCells(board).length, 225);
+  assert.equal(unavailable(boardCells(board)[0]), true);
   assert.equal(board.dataset.currentPlayer, "");
 
   await app.elements.get("new-game").click();
@@ -393,17 +419,17 @@ test("creates a game, stores it, and posts a move with CSRF", async () => {
   assert.equal(app.elements.get("game-id").value, id);
   assert.equal(app.elements.get("status-text").textContent, "Black to play");
   assert.equal(board.dataset.currentPlayer, "1");
-  assert.equal(board.children[0].disabled, false);
+  assert.equal(unavailable(boardCells(board)[0]), false);
 
-  board.children[0].click();
+  boardCells(board)[0].click();
   await new Promise((resolve) => setImmediate(resolve));
   const move = app.calls.find((call) => call.url.endsWith("/moves/"));
   assert.equal(move.url, `/api/v1/games/${id}/moves/`);
   assert.equal(move.options.headers["X-CSRFToken"], "test-token");
   assert.equal(move.options.headers["Content-Type"], "application/json");
   assert.equal(move.options.body, '{"x":0,"y":0}');
-  assert.equal(board.children[0].className, "cell black");
-  assert.equal(board.children[0].disabled, true);
+  assert.equal(boardCells(board)[0].className, "cell black");
+  assert.equal(unavailable(boardCells(board)[0]), true);
   assert.equal(app.elements.get("status-text").textContent, "White to play");
   assert.equal(board.dataset.currentPlayer, "2");
 });
@@ -420,48 +446,50 @@ test("restores a saved game and preserves it when a move fails", async () => {
   await new Promise((resolve) => setImmediate(resolve));
   const board = app.elements.get("board");
   assert.equal(app.calls[0].url, `/api/v1/games/${id}/`);
-  assert.equal(board.children[0].className, "cell black");
+  assert.equal(boardCells(board)[0].className, "cell black");
   assert.equal(app.elements.get("status-text").textContent, "White to play");
 
-  board.children[1].click();
+  boardCells(board)[1].click();
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(app.elements.get("message").textContent,
     "That intersection is already occupied. Refresh the game and try another.");
-  assert.equal(board.children[0].className, "cell black");
-  assert.equal(board.children[1].className, "cell");
+  assert.equal(boardCells(board)[0].className, "cell black");
+  assert.equal(boardCells(board)[1].className, "cell");
   assert.equal(app.elements.get("status-text").textContent, "White to play");
   assert.equal(app.values.get("gomoku.gameId"), id);
 });
 
 
-test("arrow navigation skips occupied cells and stays within the board", async () => {
+test("arrow navigation inspects occupied cells, preserves row boundaries, and keeps one tab stop", async () => {
   const initial = state();
   initial.board[0][1] = 2;
-  initial.board[1][2] = 1;
-  for (let x = 3; x < 15; x++) initial.board[0][x] = 1;
   const app = page({ responder: () => response(initial, 201) });
   await app.elements.get("new-game").click();
-  const cells = app.elements.get("board").children;
+  const cells = boardCells(app.elements.get("board"));
   cells[0].focus();
-  assert.equal(app.document.activeElement, cells[0]);
   assert.equal(cells[0].keydown("ArrowRight"), true);
-  assert.equal(app.document.activeElement, cells[2]);
-  assert.deepEqual(cells.filter((cell) => cell.tabIndex === 0), [cells[2]]);
-  assert.equal(cells[2].keydown("ArrowRight"), true);
-  assert.equal(app.document.activeElement, cells[15]);
-  assert.equal(cells[15].keydown("ArrowLeft"), true);
-  assert.equal(app.document.activeElement, cells[2]);
-  assert.equal(cells[2].keydown("ArrowDown"), true);
-  assert.equal(app.document.activeElement, cells[32]);
-  cells[0].focus();
-  assert.equal(cells[0].keydown("ArrowUp"), true);
-  assert.equal(app.document.activeElement, cells[0]);
-  cells[224].focus();
-  assert.equal(cells[224].keydown("ArrowRight"), true);
-  assert.equal(app.document.activeElement, cells[224]);
+  assert.equal(app.document.activeElement, cells[1]);
+  assert.equal(cells[1].getAttribute("aria-label"), "Row 1, column 2, white stone");
+  assert.deepEqual(cells.filter((cell) => cell.tabIndex === 0), [cells[1]]);
+  assert.equal(unavailable(cells[1]), true);
+  const requestCount = app.calls.length;
+  cells[1].keydown("Enter");
+  cells[1].keydown(" ");
+  assert.equal(app.calls.length, requestCount);
+
+  assert.equal(cells[1].keydown("ArrowDown", { ctrlKey: true }), false);
+  assert.equal(app.document.activeElement, cells[1]);
+  assert.equal(cells[1].keydown("ArrowDown"), true);
+  assert.equal(app.document.activeElement, cells[16]);
+
+  for (const [index, key] of [[0, "ArrowUp"], [14, "ArrowRight"], [15, "ArrowLeft"], [224, "ArrowDown"]]) {
+    cells[index].focus();
+    assert.equal(cells[index].keydown(key), false);
+    assert.equal(app.document.activeElement, cells[index]);
+  }
 });
 
-test("keyboard move restores focus after pending success and failed moves", async () => {
+test("keyboard move keeps focus while pending, on success, and on failure", async () => {
   let resolveMove;
   let mode = "pending";
   const app = page({
@@ -472,29 +500,34 @@ test("keyboard move restores focus after pending success and failed moves", asyn
     },
   });
   await app.elements.get("new-game").click();
-  const cells = app.elements.get("board").children;
+  const cells = boardCells(app.elements.get("board"));
   cells[0].focus();
   cells[0].click();
   // The CSRF fetch completes before the move request is issued.
   await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(cells[0].disabled, true);
-  assert.equal(cells[1].disabled, true);
-  assert.notEqual(app.document.activeElement, cells[0]);
+  assert.equal(unavailable(cells[0]), true);
+  assert.equal(unavailable(cells[1]), true);
+  assert.equal(app.document.activeElement, cells[0]);
+  const requestCount = app.calls.length;
+  cells[0].keydown("Enter");
+  cells[1].keydown(" ");
+  assert.equal(app.calls.length, requestCount);
   resolveMove(response(state(1)));
   await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(cells[0].disabled, true);
-  assert.ok(cells.includes(app.document.activeElement));
-  assert.equal(app.document.activeElement.disabled, false);
+  assert.equal(unavailable(cells[0]), true);
+  assert.equal(app.document.activeElement, cells[0]);
 
   mode = "failure";
-  const selected = app.document.activeElement;
+  cells[0].keydown("ArrowRight");
+  const selected = cells[1];
+  assert.equal(app.document.activeElement, selected);
   selected.click();
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(app.document.activeElement, selected);
-  assert.equal(selected.disabled, false);
+  assert.equal(unavailable(selected), false);
 });
 
-test("terminal move returns keyboard focus to New game", async () => {
+test("a terminal move leaves the finished board inspectable", async () => {
   const won = state(1);
   won.status = "won";
   won.winner = 1;
@@ -502,12 +535,20 @@ test("terminal move returns keyboard focus to New game", async () => {
     responder(url) { return url.endsWith("/moves/") ? response(won) : response(state(), 201); },
   });
   await app.elements.get("new-game").click();
-  const first = app.elements.get("board").children[0];
+  const first = boardCells(app.elements.get("board"))[0];
   first.focus();
   first.click();
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(app.elements.get("status-text").textContent, "Black wins!");
-  assert.equal(app.document.activeElement, app.elements.get("new-game"));
+  assert.equal(app.document.activeElement, first);
+  const next = boardCells(app.elements.get("board"))[1];
+  assert.equal(first.keydown("ArrowRight"), true);
+  assert.equal(app.document.activeElement, next);
+  assert.equal(unavailable(next), true);
+  const requestCount = app.calls.length;
+  next.keydown("Enter");
+  next.keydown(" ");
+  assert.equal(app.calls.length, requestCount);
 });
 
 
@@ -520,7 +561,7 @@ test("a pending move does not steal focus after the player moves elsewhere", asy
     },
   });
   await app.elements.get("new-game").click();
-  const first = app.elements.get("board").children[0];
+  const first = boardCells(app.elements.get("board"))[0];
   first.focus();
   first.click();
   await new Promise((resolve) => setImmediate(resolve));
@@ -531,21 +572,88 @@ test("a pending move does not steal focus after the player moves elsewhere", asy
   assert.equal(app.document.activeElement, input);
 });
 
-test("horizontal navigation reaches the only other empty cell on a nearly full board", async () => {
-  const nearlyFull = state();
-  nearlyFull.board = Array.from({ length: 15 }, () => Array(15).fill(1));
-  nearlyFull.board[0][0] = 0;
-  nearlyFull.board[14][14] = 0;
-  const app = page({ responder: () => response(nearlyFull, 201) });
-  await app.elements.get("new-game").click();
-  const cells = app.elements.get("board").children;
-  cells[0].focus();
-  cells[0].keydown("ArrowRight");
-  assert.equal(app.document.activeElement, cells[224]);
-  cells[224].keydown("ArrowRight");
-  assert.equal(app.document.activeElement, cells[224]);
-  cells[224].keydown("ArrowLeft");
-  assert.equal(app.document.activeElement, cells[0]);
-  cells[0].keydown("ArrowLeft");
-  assert.equal(app.document.activeElement, cells[0]);
+test("the board exposes 15 rows of 15 grid cells with one initial tab stop", () => {
+  const app = page({ responder: () => assert.fail("Unexpected request") });
+  const board = app.elements.get("board");
+  assert.equal(board.children.length, 15);
+  for (const row of board.children) {
+    assert.equal(row.getAttribute("role"), "row");
+    assert.equal(row.children.length, 15);
+    for (const cell of row.children) {
+      assert.equal(cell.getAttribute("role"), "gridcell");
+      assert.equal(cell.children.length, 1);
+      assert.equal(cell.children[0].type, "button");
+    }
+  }
+  const cells = boardCells(board);
+  assert.deepEqual(cells.filter((cell) => cell.tabIndex === 0), [cells[0]]);
+  assert.equal(cells[224].getAttribute("aria-label"), "Row 15, column 15, empty");
+});
+
+test("game-dependent controls are unavailable before a game is loaded", async () => {
+  const app = page({ responder: () => assert.fail("Unexpected request") });
+  for (const id of ["copy-id", "refresh-game"]) {
+    const button = app.elements.get(id);
+    assert.equal(unavailable(button), true);
+    assert.equal(button.disabled, false);
+    await button.click();
+  }
+  assert.equal(app.calls.length, 0);
+  assert.equal(app.elements.get("message").textContent, "");
+});
+
+test("the restore form associates malformed and unknown IDs with the input", async () => {
+  const unknown = "87654321-4321-4321-8321-cba987654321";
+  const app = page({
+    responder(url) {
+      if (url.includes(unknown)) return response({ error: "game_not_found" }, 404);
+      assert.equal(url, `/api/v1/games/${id}/`);
+      return response(state(1));
+    },
+  });
+  const input = app.elements.get("game-id");
+  const form = app.elements.get("restore-game");
+  const error = app.elements.get("game-id-error");
+  input.focus();
+  input.value = "invalid";
+  await form.submit();
+  assert.equal(app.calls.length, 0);
+  assert.equal(input.getAttribute("aria-invalid"), "true");
+  assert.equal(error.textContent, "Enter a valid game ID.");
+  assert.equal(app.document.activeElement, input);
+
+  input.value = unknown;
+  input.listeners.input();
+  assert.equal(input.getAttribute("aria-invalid"), null);
+  assert.equal(error.textContent, "");
+  await form.submit();
+  assert.equal(input.getAttribute("aria-invalid"), "true");
+  assert.match(error.textContent, /Game not found/);
+
+  input.value = id;
+  input.listeners.input();
+  await form.submit();
+  assert.equal(input.getAttribute("aria-invalid"), null);
+  assert.equal(error.textContent, "");
+  assert.equal(app.elements.get("status-text").textContent, "White to play");
+});
+
+test("loading a game keeps the load button focused and blocks duplicate submissions", async () => {
+  let finishLoad;
+  const app = page({
+    responder: () => new Promise((resolve) => { finishLoad = resolve; }),
+  });
+  const form = app.elements.get("restore-game");
+  const load = app.elements.get("load-game");
+  app.elements.get("game-id").value = id;
+  load.focus();
+  const pending = form.submit();
+  assert.equal(app.document.activeElement, load);
+  assert.equal(unavailable(load), true);
+  await form.submit();
+  assert.equal(app.calls.length, 1);
+  finishLoad(response(state(1)));
+  await pending;
+  assert.equal(app.document.activeElement, load);
+  assert.equal(unavailable(load), false);
 });
