@@ -6,7 +6,7 @@ Players can play and inspect a 15 × 15 game with a keyboard, screen reader, or 
 
 ## Findings
 
-| Priority | Evidence from the current source | User impact |
+| Priority | Evidence at the initial review | User impact |
 | --- | --- | --- |
 | P1 | The board has `role="group"` although it intercepts arrow keys as a composite. The horizontal handler walks a flat index and cancels default behavior before finding a destination. | Right from column 15 can land on the next row, and arrows at the board boundary cannot perform native scrolling. Screen readers lack grid structure. |
 | P1 | `render()` disables every cell during requests, pending CPU turns and completed games, and disables occupied cells throughout. `perform()` restores focus only for selected actions, after the request settles. | Keyboard users cannot inspect stones or the final board via the same controls. Focus can fall back to the document during a move, New, Load, Refresh or Copy. |
@@ -33,9 +33,14 @@ Run from the implementation worktree root. Start the isolated stack with `bash s
 
 ## Recovery and progress
 
-- 2026-12-01 — Reviewed `main` at `173256c` against the three pinned guides. Findings above are based on source inspection and CSS values. Native focus, screen reader behavior and viewport overflow are pending browser verification.
+- 2026-12-01 — Reviewed `main` at `173256c` against the three pinned guides. The initial findings came from source inspection and CSS values.
 - 2026-12-01 — Implemented all three milestones on `fix/web-ui-interaction` and its dependent `fix/web-ui-layout` branch. Ruff formatting and lint, 290 Python tests, and 22 Node interaction tests passed on both branches.
 - 2026-12-01 — Chrome 158 confirmed focus during New, Refresh, Copy and placement, arrow boundaries, occupied-cell inspection, Game ID validation and clearing, and the warning dialog's initial focus, inert background, Escape dismissal, and return to the attempted cell. At 320, 375, 800, 801, 850, 1024 and 1600 CSS px, the document had no horizontal overflow, the scroll hint matched board overflow, and intersections measured at least 24 CSS px.
-- Pending — Verify Safari, screen readers, 200% zoom, real touch panning and forced-colors presentation before marking this plan complete.
+- 2026-12-01 — Chrome 158 exposed the named 15-row grid, coordinates, occupied states and playable empty cells in its accessibility tree. Under forced-colors emulation, the grid lines, contrasting stone fills and focus outline remained present. Simulated touch at 375 CSS px scrolled to column 15 and placed a stone. A 640 CSS px viewport at device pixel ratio 2, equivalent to the available width at 200% on a 1280 px viewport, had no document overflow.
 - If focus or layout differs by browser, record the browser, viewport, active element and scroll dimensions before retrying. Keep failing fixtures tied to the relevant milestone. If the layout PR needs to be reverted, revert it independently. Revert the interaction PR as a unit so keyboard rules and ARIA semantics stay aligned.
-- After acceptance, record outcomes and remaining gaps here, move the plan to the completed directory, and update its inbound links.
+
+## Outcome and retrospective
+
+The three implementation milestones are complete. The interaction changes merged in [PR #110](https://github.com/Phoxine/gomoku/pull/110). The layout changes and plan closeout are in [PR #111](https://github.com/Phoxine/gomoku/pull/111). Chromium checks covered the native warning dialog, keyboard focus, and responsive layout. The accessibility tree, forced-colors emulation, and simulated touch supplemented those checks.
+
+The maintainer requested closing the plan with PR #111. Safari WebDriver returned `Operation not permitted`. Safari keyboard behavior, VoiceOver speech, browser-native 200% zoom, physical-device touch, and an operating system's high-contrast presentation were outside the completed verification. Chromium confirmed the single roving tab stop and the warning dialog's Escape path. Native forward and reverse Tab traversal, the dialog dismissal button, and the immediate-loss dialog were not exercised in that browser probe. The Node suite covered the immediate-loss flow with a simulated DOM.
