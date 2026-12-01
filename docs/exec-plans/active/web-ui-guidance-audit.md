@@ -1,0 +1,39 @@
+# Gomoku Web UI accessibility and layout
+
+## Goal and scope
+
+Players can play and inspect a 15 × 15 game with a keyboard, screen reader, or touch, including while requests are pending and after the game ends. Apply the pinned Modern Web Guidance 1.0.2 guides `spatial-navigation`, `accessibility`, and `html` to the [Django template](../../../src/app/template/game.html), [browser controller](../../../src/app/static/game/game.js), and [stylesheet](../../../src/app/static/game/game.css). Keep the existing [game API](../../domains/game/apis.md) and game rules. [Modern Web Guidance catalog](https://developer.chrome.com/docs/modern-web-guidance/guides)
+
+## Findings
+
+| Priority | Evidence from the current source | User impact |
+| --- | --- | --- |
+| P1 | The board has `role="group"` although it intercepts arrow keys as a composite. The horizontal handler walks a flat index and cancels default behavior before finding a destination. | Right from column 15 can land on the next row, and arrows at the board boundary cannot perform native scrolling. Screen readers lack grid structure. |
+| P1 | `render()` disables every cell during requests, pending CPU turns and completed games, and disables occupied cells throughout. `perform()` restores focus only for selected actions, after the request settles. | Keyboard users cannot inspect stones or the final board via the same controls. Focus can fall back to the document during a move, New, Load, Refresh or Copy. |
+| Regression check | The forbidden-dialog close handler chooses a destination solely from whether result details are visible. `perform()` opens the loss dialog whenever a replacement game object has that result, including reads. | Preserve the current focus destination for new, restored and explicitly reopened loss notices while changing the shared focus lifecycle. |
+| P2 | The 801 px layout needs roughly 764 px for its minimum tracks and gap but provides about 705 px between its padded edges. The board scroll hint uses a 600 px viewport cutoff and the frame is always tabbable. | The two-column layout can consume its gutters. Scroll guidance and keyboard stops may disagree with whether the board actually overflows. Measure viewport overflow in a browser. |
+| P2 | Small helper and caption text uses light foregrounds, including `#9aa092` on `#f7f5ef` (approximately 2.5:1). Game ID help and errors have no programmatic relationship to the input. | Instructions are harder to read, and a player returning to correct an ID may lack the error context. |
+
+## Milestones
+
+1. **Board navigation and focus.** Add a named grid with rows and cells, retaining native activation through the existing buttons. Give the board composite a single roving Tab stop and keep occupied or finished intersections inspectable. Expose unavailable actions with `aria-disabled` where focus must remain and guard activation for pointer, Enter and Space. Use fixed row and column coordinates because the 15 × 15 board stays spatially aligned at every width. Consume an arrow only when it moves focus within that row or column, and keep the destination visible in the board scroller. Update roving focus independently of full board renders. Preserve focus through busy states and avoid moving it back if the player has already navigated elsewhere. Connect the visible keyboard hint to the grid.
+2. **Dialog and feedback.** Keep native `showModal()` and form dismissal. Track the opener or intended workflow destination. On warning dismissal return to the attempted cell when playable, or a nearby playable cell. After a new or restored loss, focus View result details on dismissal. When that button explicitly opens the dialog, return focus to it. Preserve the documented automatic dialog on restore or refresh. Use a native restore form, connect the ID hint and field-specific error, clear invalid state after correction, and keep live announcements meaningful for turn, result, copy and recovery. Review the English wording against actual keyboard behavior.
+3. **Responsive layout and readability.** Let the columns reflow before the minimum tracks consume the gutters. Keep horizontal scrolling inside the board when needed to preserve playable target sizes. Show scroll guidance when the frame actually overflows and avoid a redundant sequential focus stop when the board itself supplies keyboard access. Check a 24 × 24 CSS px minimum for board intersections and small controls, and measure normal-text contrast against a 4.5:1 target. Add visible focus and distinct stone states in forced colors where browser testing finds a gap. Use Baseline Widely available features and keep core interactions usable if any enhancement is unavailable.
+
+Deliver milestones 1 and 2 together in a browser-interaction fix PR because they share the focus lifecycle. Deliver milestone 3 in a follow-up layout fix PR after the grid markup lands. Include the relevant checks and any affected English documentation in each PR.
+
+## Validation and acceptance
+
+Run from the implementation worktree root. Start the isolated stack with `bash scripts/init-worktree-env.sh` and `bash scripts/compose.sh up --build -d`. Extend the [existing Node interaction tests](../../../scripts/tests/game_web_interactions_test.js) for navigation and request guards. Replace the existing assertions that skip occupied cells and permit row wrapping. Run the Node suite via the [development test commands](../../development.md#run-tests), then run `bash .codex/hooks/stop-validation.sh` before each push.
+
+- In Chromium and Safari, Tab into and out of the board in both directions. Verify one board stop, no row wrapping, no arrow cancellation at the edge, visible focus at the far edge, and inspection of empty, occupied and terminal cells. Enter and Space on an unavailable cell must send zero move requests. Update the hover selector to suppress previews on occupied, busy, CPU-pending and terminal cells. Playable empty cells still preview. Use VoiceOver with Safari and, where available, NVDA with Firefox to verify the grid name, coordinates, occupancy and availability.
+- Throttle a move, a CPU response and a load. Verify focus remains meaningful while pending, duplicate activation sends no request, and nonmodal completion leaves deliberate user focus changes alone. Test CPU failure and retry, invalid and unknown IDs, success after editing, clipboard success and failure, and regular win/draw.
+- Trigger warn-and-retry and immediate-loss dialogs. Verify initial focus, Escape and button dismissal, inert background, and the correct focus destination for both automatic and explicit openings. Reload a saved loss and confirm its existing automatic notice and dismissal destination.
+- At 320, 375, 800, 801, 850 and 1024 CSS px, and at 200% zoom, compare document `scrollWidth` with `clientWidth`, measure gutters and target bounds, and confirm any required horizontal scrolling stays inside the board. Verify touch access to the far-right column and check text contrast with browser tooling.
+
+## Recovery and progress
+
+- 2026-12-01 — Reviewed `main` at `173256c` against the three pinned guides. Findings above are based on source inspection and CSS values. Native focus, screen reader behavior and viewport overflow are pending browser verification.
+- Pending — Reproduce in browsers, implement the milestones, and record browser versions, scenarios and test outcomes in the corresponding PRs.
+- If focus or layout differs by browser, record the browser, viewport, active element and scroll dimensions before retrying. Keep failing fixtures tied to the relevant milestone. If the layout PR needs to be reverted, revert it independently. Revert the interaction PR as a unit so keyboard rules and ARIA semantics stay aligned.
+- After acceptance, record outcomes and remaining gaps here, move the plan to the completed directory, and update its inbound links.
