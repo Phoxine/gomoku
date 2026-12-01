@@ -319,6 +319,17 @@
     });
     setGame(created);
   }));
+  idInput.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "mouse" && event.button === 0 && !event.ctrlKey) {
+      idInput.setAttribute("data-mouse-focus", "");
+    }
+  });
+  restoreForm.addEventListener("click", (event) => {
+    if (event.target.control === idInput && event.pointerType === "mouse" && event.button === 0 && !event.ctrlKey) {
+      idInput.setAttribute("data-mouse-focus", "");
+    }
+  });
+  idInput.addEventListener("blur", () => idInput.removeAttribute("data-mouse-focus"));
   idInput.addEventListener("input", clearIdError);
   restoreForm.addEventListener("submit", (event) => {
     event.preventDefault();

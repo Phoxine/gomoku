@@ -602,6 +602,30 @@ test("game-dependent controls are unavailable before a game is loaded", async ()
   assert.equal(app.elements.get("message").textContent, "");
 });
 
+test("Game ID suppresses its focus outline for a left mouse click until blur", () => {
+  const app = page({ responder: () => assert.fail("Unexpected request") });
+  const input = app.elements.get("game-id");
+  const form = app.elements.get("restore-game");
+
+  input.listeners.pointerdown({ pointerType: "touch", button: 0 });
+  input.listeners.pointerdown({ pointerType: "mouse", button: 2 });
+  input.listeners.pointerdown({ pointerType: "mouse", button: 0, ctrlKey: true });
+  assert.equal(input.getAttribute("data-mouse-focus"), null);
+
+  input.listeners.pointerdown({ pointerType: "mouse", button: 0 });
+  input.focus();
+  input.listeners.input();
+  assert.equal(input.getAttribute("data-mouse-focus"), "");
+
+  input.listeners.blur();
+  assert.equal(input.getAttribute("data-mouse-focus"), null);
+
+  form.listeners.click({ target: { control: input }, pointerType: "mouse", button: 0 });
+  assert.equal(input.getAttribute("data-mouse-focus"), "");
+  input.listeners.blur();
+  assert.equal(input.getAttribute("data-mouse-focus"), null);
+});
+
 test("the restore form associates malformed and unknown IDs with the input", async () => {
   const unknown = "87654321-4321-4321-8321-cba987654321";
   const app = page({
