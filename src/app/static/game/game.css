@@ -139,6 +139,11 @@
 #game-id-error:empty { margin: 0; }
 
 
+.restore input::placeholder {
+  color: #576450;
+  opacity: 1;
+}
+
 .restore input:focus-visible {
   outline: 2px solid #324e38;
   outline-offset: -2px;
