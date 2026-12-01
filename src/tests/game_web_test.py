@@ -24,7 +24,14 @@ response = Client().get("/")
 assert response.status_code == 200
 assert response.headers["Content-Type"].startswith("text/html")
 html = response.content.decode()
-assert 'id="board"' in html or "id='board'" in html
+assert 'id="board" role="grid"' in html
+assert 'aria-describedby="board-hint"' in html
+assert 'class="board-hint" id="board-hint"' in html
+assert '<form class="restore" id="restore-game"' in html
+assert 'aria-describedby="game-id-hint game-id-error"' in html
+assert '<button id="load-game" type="submit"' in html
+assert '<button type="button" id="copy-id" aria-disabled="true">' in html
+assert '<button type="button" id="refresh-game" aria-disabled="true">' in html
 for path in ("/static/game/game.js", "/static/game/game.css"):
     assert path in html
     environ = {}

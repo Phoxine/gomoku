@@ -36,16 +36,16 @@
         </select>
       </div>
       <button type="button" class="new-game" id="new-game">New game <span aria-hidden="true">↗</span></button>
-      <div class="restore"><label for="game-id">HAVE A GAME ID?</label><div class="restore-row"><input id="game-id" type="text" placeholder="Paste game ID" autocomplete="off" spellcheck="false"><button id="load-game" type="button" aria-label="Load game">→</button></div><p>Enter a game ID to restore a game.</p></div>
+      <form class="restore" id="restore-game" novalidate><label for="game-id">HAVE A GAME ID?</label><div class="restore-row"><input id="game-id" type="text" placeholder="Paste game ID" autocomplete="off" spellcheck="false" aria-describedby="game-id-hint game-id-error"><button id="load-game" type="submit" aria-label="Load game">→</button></div><p id="game-id-hint">Enter a game ID to restore a game.</p><p id="game-id-error" role="status"></p></form>
       <p class="message" id="message" role="status" aria-live="polite"></p>
       <button type="button" class="retry-turn" id="retry-turn" hidden>Retry CPU turn</button>
     </section>
     <section class="play-area" aria-label="Game board">
       <div class="board-top"><span><span class="tiny-square"></span> THE BOARD</span><span>15 × 15 GRID</span></div>
-      <div class="board-frame" tabindex="0" aria-label="Scroll to see the full board"><div class="board" id="board" role="group" aria-label="Gomoku board"></div></div>
-      <p class="board-hint"><span class="scroll-hint">Scroll sideways to see the full board. </span>Use arrow keys to move between empty intersections.</p>
+      <div class="board-frame"><div class="board" id="board" role="grid" aria-label="Gomoku board" aria-describedby="board-hint"></div></div>
+      <p class="board-hint" id="board-hint"><span class="scroll-hint">Scroll sideways to see the full board. </span>Use arrow keys to inspect intersections. Press Enter or Space to play on an available intersection.</p>
       <div class="board-bottom"><span>FIVE IN A ROW WINS</span><span>HORIZONTAL &nbsp; / &nbsp; VERTICAL &nbsp; / &nbsp; DIAGONAL</span></div>
-      <div class="game-meta"><span>GAME ID</span><code id="current-id">—</code><button type="button" id="copy-id" disabled>Copy ID ↗</button><button type="button" id="refresh-game" disabled>Refresh ↻</button></div>
+      <div class="game-meta"><span>GAME ID</span><code id="current-id">—</code><button type="button" id="copy-id" aria-disabled="true">Copy ID ↗</button><button type="button" id="refresh-game" aria-disabled="true">Refresh ↻</button></div>
     </section>
   </main>
   <dialog class="forbidden-dialog" id="forbidden-dialog" aria-labelledby="forbidden-title" aria-describedby="forbidden-explanation forbidden-next">
