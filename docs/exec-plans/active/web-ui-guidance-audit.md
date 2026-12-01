@@ -34,6 +34,8 @@ Run from the implementation worktree root. Start the isolated stack with `bash s
 ## Recovery and progress
 
 - 2026-12-01 — Reviewed `main` at `173256c` against the three pinned guides. Findings above are based on source inspection and CSS values. Native focus, screen reader behavior and viewport overflow are pending browser verification.
-- Pending — Reproduce in browsers, implement the milestones, and record browser versions, scenarios and test outcomes in the corresponding PRs.
+- 2026-12-01 — Implemented all three milestones on `fix/web-ui-interaction` and its dependent `fix/web-ui-layout` branch. Ruff formatting and lint, 290 Python tests, and 22 Node interaction tests passed on both branches.
+- 2026-12-01 — Chrome 158 confirmed focus during New, Refresh, Copy and placement, arrow boundaries, occupied-cell inspection, Game ID validation and clearing, and the warning dialog's initial focus, inert background, Escape dismissal, and return to the attempted cell. At 320, 375, 800, 801, 850, 1024 and 1600 CSS px, the document had no horizontal overflow, the scroll hint matched board overflow, and intersections measured at least 24 CSS px.
+- Pending — Verify Safari, screen readers, 200% zoom, real touch panning and forced-colors presentation before marking this plan complete.
 - If focus or layout differs by browser, record the browser, viewport, active element and scroll dimensions before retrying. Keep failing fixtures tied to the relevant milestone. If the layout PR needs to be reverted, revert it independently. Revert the interaction PR as a unit so keyboard rules and ARIA semantics stay aligned.
 - After acceptance, record outcomes and remaining gaps here, move the plan to the completed directory, and update its inbound links.
