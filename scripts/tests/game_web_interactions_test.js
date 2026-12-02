@@ -84,6 +84,8 @@ function page({ saved = null, responder, clipboard }) {
   const document = {
     cookie: "",
     activeElement: null,
+    listeners: {},
+    addEventListener(type, fn) { this.listeners[type] = fn; },
     getElementById(name) {
       if (!elements.has(name)) {
         elements.set(name, name === "forbidden-dialog" ? new Dialog() : new Element(name));
@@ -107,7 +109,7 @@ function page({ saved = null, responder, clipboard }) {
     return responder(url, options);
   }
   vm.runInNewContext(source, {
-    document, localStorage, fetch, navigator: { clipboard }, console,
+    document, localStorage, fetch, navigator: { clipboard }, console, setTimeout,
   });
   return { document, elements, values, calls };
 }
@@ -605,7 +607,6 @@ test("game-dependent controls are unavailable before a game is loaded", async ()
 test("Game ID suppresses its focus outline for a left mouse click until blur", () => {
   const app = page({ responder: () => assert.fail("Unexpected request") });
   const input = app.elements.get("game-id");
-  const form = app.elements.get("restore-game");
 
   input.listeners.pointerdown({ pointerType: "touch", button: 0 });
   input.listeners.pointerdown({ pointerType: "mouse", button: 2 });
@@ -619,10 +620,69 @@ test("Game ID suppresses its focus outline for a left mouse click until blur", (
 
   input.listeners.blur();
   assert.equal(input.getAttribute("data-mouse-focus"), null);
+});
 
-  form.listeners.click({ target: { control: input }, pointerType: "mouse", button: 0 });
+test("a mouse-pressed Game ID label works when focus follows a click without pointer type", async () => {
+  const app = page({ responder: () => assert.fail("Unexpected request") });
+  const input = app.elements.get("game-id");
+  const form = app.elements.get("restore-game");
+  const label = { control: input };
+
+  app.document.listeners.pointerdown({ target: label, pointerType: "mouse", button: 0 });
+  form.listeners.click({ target: label, detail: 1 });
+  assert.equal(input.getAttribute("data-mouse-focus"), null);
+  form.listeners.click({ target: input });
+  input.focus();
+  await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(input.getAttribute("data-mouse-focus"), "");
+
+  app.document.listeners.pointerdown({ target: label, pointerType: "mouse", button: 0 });
   input.listeners.blur();
+  app.document.activeElement = null;
+  form.listeners.click({ target: label, detail: 1 });
+  input.focus();
+  form.listeners.click({ target: input });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(input.getAttribute("data-mouse-focus"), "");
+
+  input.listeners.blur();
+  app.document.listeners.pointerdown({ target: label, pointerType: "touch", button: 0 });
+  form.listeners.click({ target: label, detail: 1, pointerType: "mouse" });
+  input.focus();
+  form.listeners.click({ target: input });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(input.getAttribute("data-mouse-focus"), null);
+});
+
+test("a label click without focus leaves the next keyboard focus visible", async () => {
+  const app = page({ responder: () => assert.fail("Unexpected request") });
+  const input = app.elements.get("game-id");
+  const form = app.elements.get("restore-game");
+  const label = { control: input };
+
+  app.document.listeners.pointerdown({ target: label, pointerType: "mouse", button: 0 });
+  form.listeners.click({ target: label, detail: 1, pointerType: "mouse", button: 0 });
+  app.document.listeners.keydown({ key: "Tab" });
+  input.focus();
+  assert.equal(input.getAttribute("data-mouse-focus"), null);
+  form.listeners.click({ target: input });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(input.getAttribute("data-mouse-focus"), null);
+});
+
+test("a label click without activation cannot mark a later input click as mouse focus", async () => {
+  const app = page({ responder: () => assert.fail("Unexpected request") });
+  const input = app.elements.get("game-id");
+  const form = app.elements.get("restore-game");
+  const label = { control: input };
+
+  app.document.listeners.pointerdown({ target: label, pointerType: "mouse", button: 0 });
+  form.listeners.click({ target: label, detail: 1 });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  input.focus();
+  form.listeners.click({ target: input, detail: 0 });
+  await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(input.getAttribute("data-mouse-focus"), null);
 });
 

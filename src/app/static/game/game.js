@@ -324,9 +324,34 @@
       idInput.setAttribute("data-mouse-focus", "");
     }
   });
-  restoreForm.addEventListener("click", (event) => {
+  let restoreLabelPress;
+  document.addEventListener("pointerdown", (event) => {
+    restoreLabelPress = undefined;
     if (event.target.control === idInput && event.pointerType === "mouse" && event.button === 0 && !event.ctrlKey) {
-      idInput.setAttribute("data-mouse-focus", "");
+      restoreLabelPress = { clicked: false, forwarded: false };
+    }
+  });
+  document.addEventListener("pointercancel", () => { restoreLabelPress = undefined; });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Tab") restoreLabelPress = undefined;
+  });
+  restoreForm.addEventListener("click", (event) => {
+    const press = restoreLabelPress;
+    if (!press) return;
+    if (event.target.control === idInput && event.detail > 0) {
+      press.clicked = true;
+      // Let the browser forward the click and focus the control before styling it.
+      setTimeout(() => {
+        if (restoreLabelPress !== press) return;
+        restoreLabelPress = undefined;
+        if (press.forwarded && document.activeElement === idInput) {
+          idInput.setAttribute("data-mouse-focus", "");
+        }
+      }, 0);
+    } else if (press.clicked && event.target === idInput) {
+      press.forwarded = true;
+    } else {
+      restoreLabelPress = undefined;
     }
   });
   idInput.addEventListener("blur", () => idInput.removeAttribute("data-mouse-focus"));
