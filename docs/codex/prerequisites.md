@@ -4,9 +4,24 @@ Install `uv` on the host before using Codex with this repository. The
 PreToolUse hook runs the command policy through `uv`; the hook reports a clear
 error and exits if `uv` is unavailable.
 
-The [pre-push Stop hook](../../.agents/skills/create-pr/SKILL.md#3-validate-before-pushing)
+The Git diff hook uses Git and the host Python available through `uv`.
+It records diagnostics when a turn starts and checks for new findings at the
+end of the turn. It checks staged and working-tree diffs against `HEAD` in the
+session's checkout. Git includes new files once they are staged. The hook
+excludes `.env`, `.env.*`, `*.pem`, `*.key`, and `*credentials*` paths,
+as well as files under `.aws/` directories. Moving an existing issue to a
+different line can produce a new finding.
+When new issues appear, the hook asks Codex to fix them in the same turn,
+up to five times. If issues remain after the fifth attempt, the hook shows a
+warning and the turn can finish. Findings contain locations and labels.
+The session's baseline is stored in a private temporary directory and
+replaced when the next turn starts. It stays available if another Stop hook
+asks Codex to continue after a clean check.
+
+The [pre-push validation script](../../.agents/skills/create-pr/SKILL.md#3-validate-before-pushing)
 uses Docker Compose for its Node.js and Python checks. The first Node test run
-may need access to Docker Hub to fetch the pinned test image.
+may need access to Docker Hub to fetch the pinned test image. Read-only tasks
+such as inspecting execution plans can run without Docker.
 
 ## Optional: allow writes to task worktrees
 
