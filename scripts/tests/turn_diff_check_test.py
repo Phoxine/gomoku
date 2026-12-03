@@ -8,11 +8,20 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 
 HOOK = Path(__file__).resolve().parents[2] / ".codex/hooks/turn-diff-check.py"
+GIT_LOCATION_VARIABLES = (
+    "GIT_COMMON_DIR",
+    "GIT_DIR",
+    "GIT_INDEX_FILE",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_WORK_TREE",
+)
 
 
 class TurnDiffCheckTest(unittest.TestCase):
@@ -28,7 +37,7 @@ class TurnDiffCheckTest(unittest.TestCase):
         self.assertIsNotNone(git_executable)
         (bin_path / "git").symlink_to(git_executable)
         self.env = {
-            **os.environ,
+            **{name: value for name, value in os.environ.items() if not name.startswith("GIT_")},
             "HOME": str(self.root),
             "GIT_CONFIG_NOSYSTEM": "1",
             "GIT_CONFIG_GLOBAL": os.devnull,
@@ -47,7 +56,7 @@ class TurnDiffCheckTest(unittest.TestCase):
     def write(self, name: str, text: str) -> None:
         (self.repo / name).write_text(text, encoding="utf-8")
 
-    def hook(self, event: str, **fields: str | bool) -> dict:
+    def hook(self, event: str, *, env: dict[str, str] | None = None, **fields: str | bool) -> dict:
         payload = {
             "hook_event_name": event,
             "cwd": str(self.repo),
@@ -58,7 +67,7 @@ class TurnDiffCheckTest(unittest.TestCase):
         result = subprocess.run(
             [sys.executable, str(HOOK)],
             input=json.dumps(payload),
-            env=self.env,
+            env=self.env if env is None else env,
             capture_output=True,
             text=True,
             timeout=6,
@@ -66,6 +75,57 @@ class TurnDiffCheckTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stderr, "")
         return json.loads(result.stdout)
+
+    def foreign_git_env(self) -> dict[str, str]:
+        return {
+            **self.env,
+            **{name: str(self.root / "foreign" / name) for name in GIT_LOCATION_VARIABLES},
+        }
+
+    def test_fixture_ignores_inherited_git_settings(self) -> None:
+        fixture = TurnDiffCheckTest()
+        self.addCleanup(fixture.doCleanups)
+        alternate_index = self.root / "caller-index"
+        with patch.dict(os.environ, {"GIT_INDEX_FILE": str(alternate_index), "GIT_CONFIG_COUNT": "invalid"}):
+            fixture.setUp()
+        self.assertTrue((fixture.repo / ".git" / "index").is_file())
+        self.assertFalse(alternate_index.exists())
+
+    def test_hook_uses_event_checkout_with_inherited_git_locations(self) -> None:
+        env = self.foreign_git_env()
+        self.hook("UserPromptSubmit", env=env)
+        self.write("game.txt", "new problem \n")
+        output = self.hook("Stop", env=env)
+        self.assertEqual(output.get("decision"), "block", output)
+        self.assertIn("game.txt:1: trailing whitespace", output["reason"])
+
+    def test_configured_commands_use_current_checkout_with_inherited_git_locations(self) -> None:
+        with (HOOK.parents[1] / "config.toml").open("rb") as config_file:
+            hooks = tomllib.load(config_file)["hooks"]
+        uv = self.root / "bin" / "uv"
+        uv.write_text('#!/bin/sh\nfor arg do :; done\nprintf "%s\\n" "$arg"\n', encoding="utf-8")
+        uv.chmod(0o700)
+        for event, script in (
+            ("PreToolUse", "pre_tool_use_policy.py"),
+            ("UserPromptSubmit", HOOK.name),
+            ("Stop", HOOK.name),
+        ):
+            with self.subTest(event=event):
+                command = hooks[event][0]["hooks"][0]["command"]
+                result = subprocess.run(
+                    ["/bin/sh", "-c", command],
+                    cwd=self.repo,
+                    env=self.foreign_git_env(),
+                    capture_output=True,
+                    text=True,
+                    timeout=6,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stderr, "")
+                self.assertEqual(
+                    Path(result.stdout.rstrip("\n")).resolve(),
+                    (self.repo / ".codex" / "hooks" / script).resolve(),
+                )
 
     def test_read_only_turn_ignores_existing_problems(self) -> None:
         self.write("plan.md", "existing problem \n")

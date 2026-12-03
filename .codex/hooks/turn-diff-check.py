@@ -24,15 +24,26 @@ EXCLUDED_PATHS = (
     ":(exclude,glob)**/.aws/**",
     ":(exclude,glob)**/*credentials*",
 )
+# Keep checkout discovery and diff checks independent of the caller's repository.
+GIT_LOCATION_VARIABLES = (
+    "GIT_COMMON_DIR",
+    "GIT_DIR",
+    "GIT_INDEX_FILE",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_WORK_TREE",
+)
 MAX_WARNINGS = 8
 MAX_RETRIES = 5
 
 
 def git(root: Path, *args: str) -> subprocess.CompletedProcess[bytes]:
+    env = {**os.environ, "LC_ALL": "C", "GIT_OPTIONAL_LOCKS": "0"}
+    for name in GIT_LOCATION_VARIABLES:
+        env.pop(name, None)
     return subprocess.run(
         ["git", "-c", "core.quotePath=true", *args],
         cwd=root,
-        env={**os.environ, "LC_ALL": "C", "GIT_OPTIONAL_LOCKS": "0"},
+        env=env,
         capture_output=True,
         timeout=2,
     )
