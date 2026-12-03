@@ -7,14 +7,16 @@ error and exits if `uv` is unavailable.
 The Git diff hook uses Git and the host Python available through `uv`.
 It records diagnostics when a turn starts and checks for new findings at the
 end of the turn. It checks staged and working-tree diffs against `HEAD` in the
-session's checkout. Git includes new files once they are staged. Moving an
-existing issue to a different line can produce a new finding.
+session's checkout. Git includes new files once they are staged. The hook
+excludes `.env`, `.env.*`, `*.pem`, `*.key`, and `*credentials*` paths,
+as well as files under `.aws/` directories. Moving an existing issue to a
+different line can produce a new finding.
 When new issues appear, the hook asks Codex to fix them in the same turn,
 up to five times. If issues remain after the fifth attempt, the hook shows a
 warning and the turn can finish. Findings contain locations and labels.
-The baseline is stored in a private temporary directory. It is discarded
-after the matching turn ends or replaced when the next turn in that session
-starts.
+The session's baseline is stored in a private temporary directory and
+replaced when the next turn starts. It stays available if another Stop hook
+asks Codex to continue after a clean check.
 
 The [pre-push validation script](../../.agents/skills/create-pr/SKILL.md#3-validate-before-pushing)
 uses Docker Compose for its Node.js and Python checks. The first Node test run

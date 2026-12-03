@@ -111,9 +111,10 @@ def check_turn(event: dict) -> dict[str, str]:
 
     if not matching_turn:
         return {}
+    # Another Stop hook can continue the same turn after a clean check or warning.
+    # Keep the baseline and retry count until the next turn starts.
     new_findings = sorted(diagnostics(root) - set(baseline["findings"]))
     if not new_findings:
-        path.unlink()
         return {}
     message = "\n".join(new_findings[:MAX_WARNINGS])
     if len(new_findings) > MAX_WARNINGS:
@@ -121,7 +122,6 @@ def check_turn(event: dict) -> dict[str, str]:
     summary = f"Git diff check found new issues:\n{message}"
     retries = baseline["retries"]
     if retries >= MAX_RETRIES:
-        path.unlink()
         return {"systemMessage": f"Git diff check reached its {MAX_RETRIES}-retry limit.\n{summary}"}
     baseline["retries"] = retries + 1
     save_baseline(path, baseline)

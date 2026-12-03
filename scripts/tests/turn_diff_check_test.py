@@ -77,6 +77,17 @@ class TurnDiffCheckTest(unittest.TestCase):
         self.write("plan.md", "updated plan\n")
         self.assertEqual(self.hook("Stop"), {})
 
+    def test_clean_stops_preserve_the_baseline_and_retry_count(self) -> None:
+        self.hook("UserPromptSubmit")
+        self.assertEqual(self.hook("Stop"), {})
+        self.assertEqual(self.hook("Stop", stop_hook_active=True), {})
+        self.write("game.txt", "first problem \n")
+        self.assertIn("attempt 1 of 5", self.hook("Stop", stop_hook_active=True)["reason"])
+        self.write("game.txt", "board\n")
+        self.assertEqual(self.hook("Stop", stop_hook_active=True), {})
+        self.write("game.txt", "another problem \n")
+        self.assertIn("attempt 2 of 5", self.hook("Stop", stop_hook_active=True)["reason"])
+
     def test_reports_other_git_whitespace_diagnostics(self) -> None:
         self.hook("UserPromptSubmit")
         self.write("game.txt", " \tboard\n\n")
@@ -119,7 +130,10 @@ class TurnDiffCheckTest(unittest.TestCase):
         self.assertEqual(set(output), {"systemMessage"})
         self.assertIn("5-retry limit", output["systemMessage"])
         self.assertIn("game.txt:1: trailing whitespace", output["systemMessage"])
-        self.assertEqual(self.hook("Stop"), {})
+        self.hook("UserPromptSubmit")
+        self.assertEqual(self.hook("Stop"), output)
+        self.hook("UserPromptSubmit", turn_id="next-turn")
+        self.assertEqual(self.hook("Stop", turn_id="next-turn"), {})
 
     def test_checks_staged_and_unstaged_changes(self) -> None:
         self.hook("UserPromptSubmit")
@@ -151,6 +165,7 @@ class TurnDiffCheckTest(unittest.TestCase):
     def test_staged_credentials_and_untracked_files_are_excluded(self) -> None:
         self.hook("UserPromptSubmit")
         self.write(".env", "fixture \n")
-        self.git("add", ".env")
+        self.write("credentials-guide.md", "fixture \n")
+        self.git("add", ".env", "credentials-guide.md")
         self.write("untracked.txt", "fixture \n")
         self.assertEqual(self.hook("Stop"), {})
