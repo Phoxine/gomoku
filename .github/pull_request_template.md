@@ -17,7 +17,7 @@
 
 ## Validation
 <!-- List the checks, linters, and test suites that passed in the isolated worktree environment. -->
-- [ ] Passed `.codex/hooks/stop-validation.sh` with Ruff format, Ruff lint, pytest, and Node interaction tests completed (confirm no `Skipping final validation` message)
+- [ ] Passed pre-push validation via `.codex/hooks/stop-validation.sh` with Ruff format, Ruff lint, pytest, and Node interaction tests completed (confirm no `Skipping final validation` message)
 - [ ] Verified diff against `origin/main` (no `.env`, secrets, or unrelated changes included)
 - [ ] Checked documentation against the implementation for changes to API behavior, database schemas, or game rules (if applicable)
 
