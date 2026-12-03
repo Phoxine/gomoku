@@ -12,7 +12,7 @@ This is a web-based interactive Gomoku game built with Python 3.14 + Django + Dj
 - **Change an API or database schema.** Read the [API rules](.codex/rules/api.md) and [game API contract](docs/domains/game/apis.md). For schema work, see the [database schema](docs/domains/game/db-schemas.md) and the [migration skill](.agents/skills/migrate/SKILL.md).
 - **Fix an issue or review a change.** Use the [issue fix skill](.agents/skills/fix-issue/SKILL.md) or the [review skill](.agents/skills/review/SKILL.md).
 - **Deliver a pull request.** See the [delivery policy](#git-and-pull-request-workflow) and the [create-pr skill](.agents/skills/create-pr/SKILL.md).
-- **Inspect Codex configuration.** See the [sandbox configuration](.codex/config.toml), [command policy hook](.codex/hooks/pre_tool_use_policy.py), and [Stop hook](.codex/hooks/stop-validation.sh).
+- **Inspect Codex configuration.** See the [sandbox configuration](.codex/config.toml), [command policy hook](.codex/hooks/pre_tool_use_policy.py), and [pre-push validation script](.codex/hooks/stop-validation.sh).
 
 ## Environment setup and testing
 
@@ -39,7 +39,7 @@ Use specialized subagents to support independent work while respecting higher-pr
 - **Code and Architecture Review (`code_reviewer`):** Before finalizing any repository change or running push validation, delegate a read-only review covering all files changed for the task. Review the relevant application and infrastructure concerns, including correctness, security, layer isolation, framework-independent game rules, typing, performance, concurrency, CI, and container isolation. Follow the review skill's remediation and re-review loop.
 - **Test Execution and Diagnostics (`test_runner`):** When isolated test execution or failure analysis can be delegated, use this role to run tests through the current worktree's Compose wrapper and report the results. Request approval when Docker access requires it.
 - **Technical Research (`tech_researcher`):** When evaluating an uncertain technical approach, delegate a read-only assessment of compatibility, costs, architectural boundaries, and risks. Assign independent alternatives separately when comparison is useful.
-- **Container and Hook Execution:** Keep Docker Compose lifecycle commands (such as `up` and `down`) and Stop hook execution and self-correction in the main session to prevent concurrent container races within the worktree.
+- **Container lifecycle and pre-push validation:** Keep Docker Compose lifecycle commands (such as `up` and `down`) and pre-push validation and self-correction in the main session to prevent concurrent container races within the worktree.
 - **Final Delegation Report:** When subagents are spawned, include a concise `### 🤖 Subagent Execution Summary` section in the final response, listing each subagent’s delegated scope and key outcome.
 
 ---
@@ -74,8 +74,8 @@ For every feature, create or update English documentation alongside the implemen
 - **Skill changes:** When creating or modifying a project skill, use the [validate-skill workflow](.agents/skills/validate-skill/SKILL.md) to assess its scope, overlap, and validation. When skill-creator is available, also follow its guidance, including format validation.
 - **Uncommitted prerequisites:** If a task depends on changes that exist only as uncommitted work, ask whether to continue in the existing worktree or transfer the required changes to a new worktree before creating it. Preserve unrelated changes.
 - **Worktree-aware development:** For repository changes, including sequential tasks, use a dedicated task branch and worktree by default. Use an existing target only when the user explicitly selects it; inspect it first and preserve unrelated changes. Read-only requests do not require a new worktree. Follow the [create-worktree skill](.agents/skills/create-worktree/SKILL.md) for base selection, branch naming, and isolated environment setup.
-- **Push validation and cleanup.** Before every task-branch push, including push-only requests, run the full [Stop hook validation](.agents/skills/create-pr/SKILL.md#3-validate-before-pushing) against the worktree's running isolated Compose stack. Push only after formatting, lint, and tests have run and passed. Follow the [post-push cleanup procedure](.agents/skills/create-pr/SKILL.md#4-push-the-branch) and retain the database volume.
-- **Self-Correction:** If the Stop hook fails, read the terminal output, fix the code/tests within the same session, and re-run until it passes 🟢.
+- **Push validation and cleanup.** Before every task-branch push, including push-only requests, run the full [pre-push validation](.agents/skills/create-pr/SKILL.md#3-validate-before-pushing) against the worktree's running isolated Compose stack. Push only after formatting, lint, and tests have run and passed. Follow the [post-push cleanup procedure](.agents/skills/create-pr/SKILL.md#4-push-the-branch) and retain the database volume.
+- **Self-Correction:** If pre-push validation fails, read the terminal output, fix the code/tests within the same session, and re-run until it passes 🟢.
 - **Boundaries:**
   - ⚠️ **Ask first.** Obtain explicit approval before changing the database schema, deleting a database volume, updating `AGENTS.md`, or adding dependencies to `pyproject.toml`.
   - 🚫 **Never:** Share Docker Compose project names or database volumes between worktrees, commit secrets, or push directly to `main`.
