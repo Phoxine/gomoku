@@ -30,6 +30,10 @@ Compose removes the test container after each run. The container mounts the
 worktree's test and game asset directories read-only and runs without a
 network connection. The first run may download the image.
 
+The [Codex turn-end Git check](codex/prerequisites.md) gives Codex up to five
+attempts to fix new whitespace errors and conflict markers without starting
+Docker.
+
 Before pushing any task branch, run [full pre-push validation](../.agents/skills/create-pr/SKILL.md#3-validate-before-pushing)
 against the intended commit. It runs Ruff format, Ruff lint, and pytest in the
 worktree's Compose app container and the web interaction suite in `web-test`. If

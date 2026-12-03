@@ -74,8 +74,11 @@ jobs:
       - name: Run Game Web Interaction Tests
         run: docker compose run --rm --no-deps -T --interactive=false web-test
 
-      - name: Test Stop hook validation
+      - name: Test full pre-push validation
         run: python3 -m unittest discover -s scripts/tests -p stop_validation_test.py
+
+      - name: Test turn-end Git diff check
+        run: python3 -m unittest discover -s scripts/tests -p turn_diff_check_test.py
 
       - name: Check Python coverage report
         id: coverage-report
