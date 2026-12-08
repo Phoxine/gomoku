@@ -84,6 +84,12 @@ bash scripts/start-local-server.sh
 
 The script creates a local root `.env` with this checkout's Compose project name and a database password when one does not exist, then starts the web stack and applies migrations. It defaults to port `8000`. To use another port, follow the [port settings above](#play-locally). You can also specify a port when starting the server, for example with `APP_PORT=8766 bash scripts/start-local-server.sh`. The script refuses to create a new project when it detects the legacy `gomoku` database volume without its environment file, preserving that volume. Stop the server with `bash scripts/compose.sh down`.
 
+## Review contributor templates
+
+When a change affects a contributor workflow, a validation requirement, or required handoff information, review the templates people and agents use for that workflow. Start with the [GitHub pull request template](../.github/pull_request_template.md) and the [create-pr fallback](../.agents/skills/create-pr/SKILL.md#5-create-the-pr). Check any relevant issue or plan templates and any fallback copies in skills or documentation.
+
+Update affected templates and their fallback copies in the same PR when the instructions or checklist items need to change. In the PR's Validation section, name the templates reviewed and record what changed or why the existing wording still applies. Limit edits to templates used by the affected workflow.
+
 ## Modern Web Guidance release checks
 
 The [version check workflow](../.github/workflows/modern-web-guidance-version.yml) runs on the default branch on Mondays at 09:00 Taipei time. It can also be run manually from the default branch in GitHub Actions. It reads the project's CLI pin and compares it with npm's stable release. If the skill has yet to land on the default branch, the check skips. A registry or GitHub error fails the run so it can be investigated and retried.

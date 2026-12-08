@@ -17,6 +17,7 @@ Follow the [repository delivery policy](../../../AGENTS.md#git-and-pull-request-
 
 ## 2. Prepare an atomic commit
 
+- For changes to contributor workflows, validation requirements, or required handoff information, follow the [contributor template review](../../../docs/development.md#review-contributor-templates) before staging. Record the outcome in the PR's Validation section.
 - If there are uncommitted task changes, review them and stage only the intended files.
 - Keep each commit focused on one coherent change and use a concise, descriptive commit subject. Do not impose a commit prefix convention that the repository has not adopted.
 - If unrelated changes are present, leave them untouched and exclude them from the commit. Ask the user only when the intended PR scope cannot be determined safely.
@@ -77,6 +78,7 @@ For a push-only request, report the push and stop after cleanup. Continue to ste
   - [ ] Passed pre-push validation via `.codex/hooks/stop-validation.sh` with Ruff format, Ruff lint, pytest, and Node interaction tests completed (confirm no `Skipping final validation` message)
   - [ ] Verified diff against `origin/main` (no `.env`, secrets, or unrelated changes included)
   - [ ] Checked documentation against the implementation for changes to API behavior, database schemas, or game rules (if applicable)
+  - [ ] Reviewed relevant contributor templates and fallback copies and recorded the outcome below (if applicable)
 
   ## Screenshots / Notes (Optional)
   <!-- Add screenshots, API response examples, or deployment notes if helpful for reviewers. -->
