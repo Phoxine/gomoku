@@ -33,15 +33,22 @@ matcher = "^Bash$"
 [[hooks.PreToolUse.hooks]]
 type = "command"
 # Host prerequisite: uv must be installed before using this repository's Codex hooks.
-command = "command -v uv >/dev/null 2>&1 || { echo 'uv is required on the host for repository Codex hooks.' >&2; exit 2; }; uv run --no-project --no-sync --no-python-downloads python \"$(git rev-parse --show-toplevel)/.codex/hooks/pre_tool_use_policy.py\" || exit 2"
+command = "command -v uv >/dev/null 2>&1 || { echo 'uv is required on the host for repository Codex hooks.' >&2; exit 2; }; uv run --no-project --no-sync --no-python-downloads python \"$(unset GIT_COMMON_DIR GIT_DIR GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_WORK_TREE; git rev-parse --show-toplevel)/.codex/hooks/pre_tool_use_policy.py\" || exit 2"
 timeout = 30
 statusMessage = "Checking command policy"
 
+[[hooks.UserPromptSubmit]]
+
+[[hooks.UserPromptSubmit.hooks]]
+type = "command"
+command = "uv run --offline --no-cache --no-project --no-python-downloads python \"$(unset GIT_COMMON_DIR GIT_DIR GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_WORK_TREE; git rev-parse --show-toplevel)/.codex/hooks/turn-diff-check.py\""
+timeout = 8
+statusMessage = "Recording Git diff diagnostics"
+
 [[hooks.Stop]]
-matcher = ".*"
 
 [[hooks.Stop.hooks]]
 type = "command"
-command = "bash .codex/hooks/stop-validation.sh"
-timeout = 60
-statusMessage = "Running final validation"
+command = "uv run --offline --no-cache --no-project --no-python-downloads python \"$(unset GIT_COMMON_DIR GIT_DIR GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_WORK_TREE; git rev-parse --show-toplevel)/.codex/hooks/turn-diff-check.py\""
+timeout = 8
+statusMessage = "Checking for new Git diff diagnostics"
