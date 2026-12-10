@@ -29,6 +29,17 @@ Follow [Ratchet's installation guide](https://github.com/itsthecsguy/ratchet#ins
 for your platform. Run `ratchet --version` in the environment where you launch
 Codex to confirm the binary is on your path.
 
+Installation and the version check only set up and verify the CLI. To opt in
+to the trial, run this command from the root of the checkout where you use
+Codex. It registers or refreshes Ratchet's Codex hooks for that checkout.
+
+```bash
+ratchet sync --harness codex
+```
+
+In the Codex CLI, use `/hooks` to review and approve the generated hooks on
+first use. Keep the generated `.codex/hooks.json` local to your checkout.
+
 ## Optional: allow writes to task worktrees
 
 When using the `workspace-write` sandbox, you can add the shared task worktree
