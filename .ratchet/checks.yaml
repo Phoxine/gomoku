@@ -1,22 +1,16 @@
 ratchet: 1
 checks:
-  - id: use-worktree-compose-for-ps
-    kind: action
-    from:
-      source: AGENTS.md
-      quote: Use `bash scripts/compose.sh` from that worktree for local Compose commands.
+  - id: tests-fresh
+    kind: freshness
+    from: { source: .agents/skills/fix-issue/SKILL.md, quote: "Run the relevant tests." }
     level: shadow
-    match:
-      program: [docker]
-      subcommand: [compose]
-      pattern: '\bdocker\s+compose\s+ps(?:\s|$)'
-    message: Inspect Compose services through this worktree's wrapper.
-    fix: Use `bash scripts/compose.sh ps`.
+    when: { changed: ["**/*.py"] }
+    require: { commands: ["bash scripts/compose.sh exec -T app uv run pytest", "bash scripts/compose.sh exec app uv run pytest"], accept_scoped: false }
+    message: "Python files changed since the last passing Compose pytest run ({{stale_files}})."
+    fix: "Run `bash scripts/compose.sh exec -T app uv run pytest`, fix any failures, then finish."
     tests:
-      match:
-        - docker compose ps
-        - docker compose ps --help
-        - docker compose ps --services
-      no_match:
-        - bash scripts/compose.sh ps
-        - docker compose version
+      - { trace: [{ edit: src/a.py }, { run: "bash scripts/compose.sh exec -T app uv run pytest", exit: 0 }, { stop: {} }], expect: pass }
+      - { trace: [{ edit: src/a.py }, { run: "bash scripts/compose.sh exec app uv run pytest", exit: 0 }, { stop: {} }], expect: pass }
+      - { trace: [{ edit: src/a.py }, { run: "bash scripts/compose.sh exec -T app uv run pytest", exit: 1 }, { stop: {} }], expect: fail }
+      - { trace: [{ run: "bash scripts/compose.sh exec -T app uv run pytest", exit: 0 }, { edit: src/a.py }, { stop: {} }], expect: fail }
+      - { trace: [{ edit: src/a.py }, { run: "uv run pytest", exit: 0 }, { stop: {} }], expect: fail }
