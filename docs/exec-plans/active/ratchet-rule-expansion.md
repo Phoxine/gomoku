@@ -18,13 +18,16 @@ Acceptance evidence is the base revision, tool versions, successful baseline fix
 
 ## Milestone 2 — Use the worktree wrapper for local Compose operations
 
-Create a command rule that identifies direct `docker compose up`, `down`, `exec`, and `run` calls in local Codex tool use. The correction should direct Codex to `bash scripts/compose.sh` and retain ordinary operation and service arguments. For commands that select a project, project directory, environment file, or Compose file, point to the documented worktree procedure without generating a replacement command from those arguments. Do the same for operations that require explicit approval, such as removing a database volume. Test a command pattern or YAML matcher against the installed version. Ratchet's `deny` shorthand has only one subcommand slot, so the matcher needs to distinguish Compose operations explicitly.
+Create a command rule that identifies direct `docker compose up`, `down`, `exec`, and `run` calls in local Codex tool use. For ordinary `up`, `exec`, and `run` calls, direct Codex to `bash scripts/compose.sh` and retain ordinary operation and service arguments. For `down`, point to the [volume-preserving cleanup procedure](../../../.agents/skills/create-pr/SKILL.md#4-push-the-branch). Use the cleanup helper for a project bound to the worktree path. For a legacy or directory-default project, verify that it belongs to the current worktree before using `bash scripts/compose.sh down`. If ownership is unclear, stop and verify it before shutting down any services.
+
+For commands that select a project, project directory, environment file, or Compose file, point to the documented worktree procedure without generating a replacement command from those arguments. Do the same for operations that require explicit approval, such as removing a database volume. Test a command pattern or YAML matcher against the installed version. Ratchet's `deny` shorthand has only one subcommand slot, so the matcher needs to distinguish Compose operations explicitly.
 
 Use `ratchet propose --prompt` for the candidate workflow and `ratchet propose --stdin --level warn --dry-run` to verify the candidate. Apply the verified candidate with `ratchet propose --stdin --level warn --no-hooks` to produce `.ratchet/checks.yaml` and preserve the Python rule. Refresh hooks separately in the disposable test checkout. Run `ratchet try` on the test commands below as data. For an actual Codex hook test, run the harmless `docker compose up --help` and confirm Codex receives the warning with wrapper guidance and the command still displays its help text. Use the worktree wrapper for real stack operations.
 
 | Expected outcome | Cases to verify |
 | --- | --- |
-| Warning with wrapper guidance | Direct `up`, `down`, `exec`, and `run`, including a supported option before the Compose operation and an operation with service arguments |
+| Warning with wrapper guidance | Direct `up`, `exec`, and `run`, including a supported option before the Compose operation and an operation with service arguments |
+| Warning with ownership and cleanup guidance | Direct `down`. Verify that the warning points to the documented procedure and gives no unconditional shutdown command for a legacy project. |
 | Warning with static guidance only | A direct operation with a foreign project selector, a Compose file override, or a request to remove volumes |
 | No warning | The equivalent worktree-wrapper commands, `docker compose version`, `docker compose ps`, and independently scoped project tooling such as the Modern Web Guidance wrapper |
 
@@ -78,7 +81,7 @@ Leave `no-env-edits` and `no-down-v` deferred. The existing templates missed Git
 
 - If `ratchet propose` rejects a candidate or the matcher flags a documented workflow, inspect the failing example in the isolated checkout. Revise the candidate there and rerun its fixtures before replacing generated output.
 - If the expected hook event is absent, confirm the project hook file Codex loads, its trust state, and the checkout and session associated with the event before changing the matcher. To suspend a trial, run `ratchet off` in the disposable checkout. Confirm the existing Gomoku hooks still run. If a rule was already delivered, propose a targeted revert that preserves the earlier pilot.
-- If a test run is interrupted, check the implementation worktree status and inspect its Compose services before retrying. Shut down that worktree's temporary stack with the [volume-preserving cleanup procedure](../../../.agents/skills/create-pr/SKILL.md#4-push-the-branch).
+- If a test run is interrupted, check the implementation worktree status and inspect its Compose services before retrying. If the temporary stack needs to be stopped, use the [volume-preserving cleanup procedure](../../../.agents/skills/create-pr/SKILL.md#4-push-the-branch). Before retrying a test that uses `exec`, confirm `app` appears in `bash scripts/compose.sh ps --status running --services`. If `app` is stopped or was removed during cleanup, start it with `bash scripts/compose.sh up --build -d app` and check that it is running before retrying. The one-off `web-test` starts its own container.
 
 ## Progress and decisions
 
