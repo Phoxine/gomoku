@@ -1,0 +1,16 @@
+ratchet: 1
+checks:
+  - id: tests-fresh
+    kind: freshness
+    from: { source: .agents/skills/fix-issue/SKILL.md, quote: "Run the relevant tests." }
+    level: shadow
+    when: { changed: ["**/*.py"] }
+    require: { commands: ["bash scripts/compose.sh exec -T app uv run pytest", "bash scripts/compose.sh exec app uv run pytest"], accept_scoped: false }
+    message: "Python files changed since the last passing Compose pytest run ({{stale_files}})."
+    fix: "Run `bash scripts/compose.sh exec -T app uv run pytest`, fix any failures, then finish."
+    tests:
+      - { trace: [{ edit: src/a.py }, { run: "bash scripts/compose.sh exec -T app uv run pytest", exit: 0 }, { stop: {} }], expect: pass }
+      - { trace: [{ edit: src/a.py }, { run: "bash scripts/compose.sh exec app uv run pytest", exit: 0 }, { stop: {} }], expect: pass }
+      - { trace: [{ edit: src/a.py }, { run: "bash scripts/compose.sh exec -T app uv run pytest", exit: 1 }, { stop: {} }], expect: fail }
+      - { trace: [{ run: "bash scripts/compose.sh exec -T app uv run pytest", exit: 0 }, { edit: src/a.py }, { stop: {} }], expect: fail }
+      - { trace: [{ edit: src/a.py }, { run: "uv run pytest", exit: 0 }, { stop: {} }], expect: fail }

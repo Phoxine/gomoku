@@ -23,6 +23,26 @@ uses Docker Compose for its Node.js and Python checks. The first Node test run
 may need access to Docker Hub to fetch the pinned test image. Read-only tasks
 such as inspecting execution plans can run without Docker.
 
+## Optional: install Ratchet for local trials
+
+Follow [Ratchet's installation guide](https://github.com/itsthecsguy/ratchet#install--update)
+for your platform. Run `ratchet --version` in the environment where you launch
+Codex to confirm the binary is on your path.
+
+To opt in, make sure the primary checkout contains `.ratchet/checks.yaml`,
+then run this command from its root to register or refresh Ratchet's Codex hooks.
+
+```bash
+ratchet sync --harness codex
+```
+
+Open the Codex CLI in the primary checkout and use `/hooks` to review and
+approve the generated hooks on first use. Codex CLI 0.175.0 also loads the
+primary checkout's project hooks in linked worktrees, so this approval applies
+there too. Keep `.ratchet/checks.yaml` in each linked worktree where you want
+Ratchet to check test freshness. Keep the generated `.codex/hooks.json` local
+to the primary checkout. See the [Codex hooks guide](https://learn.chatgpt.com/docs/hooks#where-codex-looks-for-hooks).
+
 ## Optional: allow writes to task worktrees
 
 When using the `workspace-write` sandbox, you can add the shared task worktree
