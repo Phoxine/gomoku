@@ -23,6 +23,12 @@ uses Docker Compose for its Node.js and Python checks. The first Node test run
 may need access to Docker Hub to fetch the pinned test image. Read-only tasks
 such as inspecting execution plans can run without Docker.
 
+## Optional: install Ratchet for local trials
+
+Follow [Ratchet's installation guide](https://github.com/itsthecsguy/ratchet#install--update)
+for your platform. Run `ratchet --version` in the environment where you launch
+Codex to confirm the binary is on your path.
+
 ## Optional: allow writes to task worktrees
 
 When using the `workspace-write` sandbox, you can add the shared task worktree

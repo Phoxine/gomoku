@@ -1,0 +1,22 @@
+ratchet: 1
+checks:
+  - id: use-worktree-compose-for-ps
+    kind: action
+    from:
+      source: AGENTS.md
+      quote: Use `bash scripts/compose.sh` from that worktree for local Compose commands.
+    level: shadow
+    match:
+      program: [docker]
+      subcommand: [compose]
+      pattern: '\bdocker\s+compose\s+ps(?:\s|$)'
+    message: Inspect Compose services through this worktree's wrapper.
+    fix: Use `bash scripts/compose.sh ps`.
+    tests:
+      match:
+        - docker compose ps
+        - docker compose ps --help
+        - docker compose ps --services
+      no_match:
+        - bash scripts/compose.sh ps
+        - docker compose version
