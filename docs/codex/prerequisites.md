@@ -57,9 +57,12 @@ Quoted override values with spaces can cause a missed or unexpected warning
 when Ratchet's matcher loses the original argument boundaries.
 
 The host Python checks warn when Codex directly runs `uv run pytest` or
-`uv sync`. Run the Python suite with
-`bash scripts/compose.sh exec -T app uv run pytest` and keep any original
-arguments after `pytest`, such as `--collect-only`. For dependency setup, follow
+`uv sync`. Run pytest from the worktree root with
+`bash scripts/compose.sh exec -T app uv run pytest`. Keep pytest options such
+as `--collect-only` and adjust relative paths for the app container's working
+directory, `/workspace/src`. For example, use `tests/game_service_test.py`
+inside the container to select `src/tests/game_service_test.py` from the
+worktree root. For dependency setup, follow
 [Development setup](../development.md#development-setup) to build the worktree
 containers. The Codex hooks' host `uv run --no-project` command is outside
 these checks.

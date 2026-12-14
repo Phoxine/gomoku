@@ -56,11 +56,11 @@ checks:
     from: { source: AGENTS.md, quote: "The development environment is entirely containerized." }
     level: warn
     match: { pattern: "^uv\\s+run\\s+pytest(?:\\s|$)" }
-    message: "Run pytest in the app container with bash scripts/compose.sh exec app uv run pytest, keeping any original arguments after pytest."
-    fix: "From the worktree, prefix the original command with `bash scripts/compose.sh exec app` so all pytest arguments are preserved."
+    message: "Run bash scripts/compose.sh exec app uv run pytest. Keep pytest flags and make test paths relative to /workspace/src (for example, src/tests/test_file.py becomes tests/test_file.py)."
+    fix: "From the worktree root, run `bash scripts/compose.sh exec app uv run pytest` with the same options and test selections. Adjust relative paths for the app container's working directory, /workspace/src."
     tests:
-      match:    ["uv run pytest", "uv run pytest tests/game_service_test.py", "uv run pytest --collect-only"]
-      no_match: ["bash scripts/compose.sh exec app uv run pytest", "bash scripts/compose.sh exec app uv run pytest --collect-only", "bash scripts/compose.sh exec -T app uv run pytest", "uv --version", "uv run --no-project --no-sync --no-python-downloads python .codex/hooks/pre_tool_use_policy.py"]
+      match:    ["uv run pytest", "uv run pytest tests/game_service_test.py", "uv run pytest --collect-only", "uv run pytest --collect-only src/tests/game_service_test.py"]
+      no_match: ["bash scripts/compose.sh exec app uv run pytest", "bash scripts/compose.sh exec app uv run pytest --collect-only", "bash scripts/compose.sh exec -T app uv run pytest", "bash scripts/compose.sh exec -T app uv run pytest --collect-only tests/game_service_test.py", "uv --version", "uv run --no-project --no-sync --no-python-downloads python .codex/hooks/pre_tool_use_policy.py"]
 
   - id: container-uv-sync
     kind: action
