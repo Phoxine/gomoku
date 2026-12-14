@@ -121,4 +121,8 @@ and the implementation both reported one `W102` for volume deletion.
 The live warning, rejection, and control commands behaved the same way on
 0.3.0. The quoted override limitation also reproduced.
 
+PR #127 review identified a gap for Docker's global `--context` flag before
+`compose`. The follow-up covers both flag forms and adds a read-only control
+with both `--context` and `--profile`.
+
 Host Python command guidance and web interaction test freshness remain pending.

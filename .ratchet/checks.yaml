@@ -19,17 +19,19 @@ checks:
     kind: action
     from: { source: AGENTS.md, quote: "Use `bash scripts/compose.sh` from that worktree for local Compose commands." }
     level: warn
-    match: { pattern: "^docker\\s+compose\\s+(?:(?:--(?:ansi|env-file|file|parallel|profile|progress|project-directory|project-name)(?:=|\\s+)\\S+|-[fp](?:\\s+\\S+|=?\\S+)|--(?:all-resources|compatibility|dry-run)(?:=(?:true|false))?)\\s+)*(?:up|down|exec|run)(?:\\s|$)" }
+    match: { pattern: "^docker\\s+(?:--context(?:=|\\s+)\\S+\\s+)*compose\\s+(?:(?:--(?:ansi|env-file|file|parallel|profile|progress|project-directory|project-name)(?:=|\\s+)\\S+|-[fp](?:\\s+\\S+|=?\\S+)|--(?:all-resources|compatibility|dry-run)(?:=(?:true|false))?)\\s+)*(?:up|down|exec|run)(?:\\s|$)" }
     message: >-
       Use bash scripts/compose.sh for ordinary up, exec, and run with the same operation and service arguments,
-      and follow docs/development.md for overrides and volume-preserving cleanup.
+      after confirming the intended Docker context, and see docs/development.md for overrides and volume-preserving cleanup.
     fix: >-
-      Follow docs/development.md for overrides and volume-preserving cleanup.
+      Confirm the intended Docker context and follow docs/development.md for overrides and volume-preserving cleanup.
       Verify legacy project ownership before shutdown and get explicit approval before removing volumes.
       For ordinary up, exec, and run, use bash scripts/compose.sh with the same operation and service arguments.
     tests:
       match:
         - docker compose up --help
+        - docker --context default compose up --help
+        - docker --context=default compose up --help
         - docker compose exec -T app uv run pytest
         - docker compose --ansi never run --rm web-test
         - docker compose down
@@ -46,4 +48,5 @@ checks:
         - docker compose version
         - docker compose ps
         - docker compose --profile up ps
+        - docker --context default compose --profile up ps
         - bash scripts/modern-web-guidance.sh
