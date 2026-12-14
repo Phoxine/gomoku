@@ -29,10 +29,9 @@ Compose uses the default project-scoped network and `postgres_data` volume. The 
 ```bash
 bash scripts/compose.sh ps
 bash scripts/compose.sh exec app uv run pytest
-bash scripts/compose.sh down
 ```
 
-`bash scripts/compose.sh down` stops and removes this project's containers and network while retaining its database volume. `bash scripts/compose.sh down -v` also deletes this worktree's database data.
+Follow the [Compose cleanup procedure](../../../../docs/development.md#stop-and-clean-up-the-compose-stack) when you finish with the local stack.
 
 For another feature, create another branch and worktree and initialize its environment separately. Do not share `.env` files or Compose project names between worktrees. Initialization uses a worktree-local lock and atomic file replacement. Temporary `.env.*` files are removed on normal exit or handled signals and ignored by Git. See [`scripts/init-worktree-env.sh`](../../../../scripts/init-worktree-env.sh) for the initializer behavior.
 

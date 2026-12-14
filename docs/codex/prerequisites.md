@@ -4,6 +4,8 @@ Install `uv` on the host before using Codex with this repository. The
 PreToolUse hook runs the command policy through `uv`; the hook reports a clear
 error and exits if `uv` is unavailable.
 
+## Turn-end Git diff check
+
 The Git diff hook uses Git and the host Python available through `uv`.
 It records diagnostics when a turn starts and checks for new findings at the
 end of the turn. It checks staged and working-tree diffs against `HEAD` in the
@@ -18,10 +20,9 @@ The session's baseline is stored in a private temporary directory and
 replaced when the next turn starts. It stays available if another Stop hook
 asks Codex to continue after a clean check.
 
-The [pre-push validation script](../../.agents/skills/create-pr/SKILL.md#3-validate-before-pushing)
-uses Docker Compose for its Node.js and Python checks. The first Node test run
-may need access to Docker Hub to fetch the pinned test image. Read-only tasks
-such as inspecting execution plans can run without Docker.
+See the development guide for [Docker and Compose setup](../development.md#development-setup),
+[Python and Node test runs](../development.md#run-tests), and
+[pre-push validation](../development.md#pre-push-validation).
 
 ## Optional: install Ratchet for local trials
 
@@ -109,8 +110,5 @@ Gomoku worktree before contacting Docker.
 /usr/bin/python3 -I -S /absolute/home/.local/libexec/gomoku/stop-local-stack.py
 ```
 
-Without the host helper, run `bash scripts/stop-local-stack.sh` and approve
-Docker access if prompted. Use that same fallback for a leftover network when
-no Compose containers remain to confirm its ownership. For a legacy Compose
-project, verify which worktree owns it before using `bash scripts/compose.sh down`.
-Obtain explicit authorization before deleting a database volume.
+See the [Compose cleanup procedure](../development.md#stop-and-clean-up-the-compose-stack)
+for partial startup, leftover networks, and legacy projects.

@@ -2,14 +2,14 @@
 
 ## Development setup
 
-Install Docker and Docker Compose, then initialize and start the environment from the checkout.
+Install Docker and Docker Compose on the host. Initialize and start the environment from the checkout. Read-only repository tasks can run without Docker.
 
 ```bash
 bash scripts/init-worktree-env.sh
 bash scripts/compose.sh up --build -d
 ```
 
-Each worktree needs its own initialization, Compose project, and database volume. The initializer creates local environment files and a project name for the worktree. Do not share or symlink those files between worktrees. Use `bash scripts/compose.sh` to run Compose commands for the current worktree. The database is accessible to the app on the private Compose network, without a host-published port. `bash scripts/compose.sh down` removes containers and the network while retaining the database volume.
+Each worktree needs its own initialization, Compose project, and database volume. The initializer creates local environment files and a project name for the worktree. Do not share or symlink those files between worktrees. Use `bash scripts/compose.sh` to run Compose commands for the current worktree. The database is accessible to the app on the private Compose network, without a host-published port.
 
 ## Run tests
 
@@ -28,17 +28,59 @@ bash scripts/compose.sh run --rm --no-deps -T --interactive=false web-test
 
 Compose removes the test container after each run. The container mounts the
 worktree's test and game asset directories read-only and runs without a
-network connection. The first run may download the image.
+network connection. The first run may need access to Docker Hub to download
+the pinned image.
 
-The [Codex turn-end Git check](codex/prerequisites.md) gives Codex up to five
-attempts to fix new whitespace errors and conflict markers without starting
-Docker.
+## Pre-push validation
 
-Before pushing any task branch, run [full pre-push validation](../.agents/skills/create-pr/SKILL.md#3-validate-before-pushing)
-against the intended commit. It runs Ruff format, Ruff lint, and pytest in the
-worktree's Compose app container and the web interaction suite in `web-test`. If
-a check fails, fix its first diagnostic, rerun that check, and then rerun the
-full validation with the app running.
+Before every task-branch push, run these commands from the isolated worktree
+against the intended commit.
+
+```bash
+bash scripts/compose.sh up --build -d
+bash .codex/hooks/stop-validation.sh
+```
+
+Require all four checks to pass. The script runs Ruff format, Ruff lint, and
+pytest in the worktree's app container and the [web interaction suite](#run-tests)
+in the one-off Node container. If a check fails, fix the first diagnostic,
+rerun that check, then rerun full validation.
+
+If the script prints `Skipping final validation`, resolve the stack startup
+issue before pushing. Confirm that `app` appears in the output of
+`bash scripts/compose.sh ps --status running --services`, rerun the script, and
+verify that all four checks completed. See the [Compose troubleshooting guide](../.agents/skills/create-worktree/references/compose-troubleshooting.md)
+if the worktree configuration needs recovery.
+
+## Stop and clean up the Compose stack
+
+Run cleanup from the root of the worktree you intend to stop. For a routine
+manual shutdown, run `bash scripts/compose.sh down` for a path-bound project or
+for a legacy project whose ownership you have verified as described below.
+
+After a successful push or a partial startup, use
+`bash scripts/stop-local-stack.sh` for a path-bound project. It verifies that
+the configured project name matches the worktree path before running Compose
+down. Approve Docker access if prompted. For routine Codex cleanup with the
+optional host helper configured, use its exact installed command. See the
+[host helper setup](codex/prerequisites.md#optional-allow-routine-compose-cleanup-without-a-prompt).
+
+If a network remains after all project containers are removed, the installed
+host helper lacks a container to verify ownership. Use
+`bash scripts/stop-local-stack.sh` to check the path-bound project name and
+clean up its network.
+
+For a legacy or directory-default project, verify ownership before using
+`bash scripts/compose.sh down` from the owning worktree. Match the configured
+project name to the resources' `com.docker.compose.project` labels and any
+containers' `com.docker.compose.project.working_dir` labels to the canonical
+worktree path. For a leftover legacy network without containers, confirm the
+project's ownership from the worktree configuration and project history. Leave
+the resources in place if ownership remains uncertain.
+
+These cleanup commands remove containers and the project network and retain the
+database volume. Obtain explicit authorization before deleting a database
+volume, including with `down -v`, `down --volumes`, or direct volume removal.
 
 ## Browser UI guidance
 
@@ -72,7 +114,7 @@ bash scripts/compose.sh exec app uv run python manage.py migrate
 
 Open `http://localhost:<APP_PORT>/`. The web override publishes the development server on the host's loopback address (`127.0.0.1`). The same browser restores its last game, and the game ID can be used to load a game manually. The interface supports two players taking turns on one device. See the [local two-player specification](product-specs/local-two-player-game.md) for gameplay and current limitations.
 
-To stop the containers while retaining the database volume, run `bash scripts/compose.sh down`.
+See [how to stop the stack and keep saved games](#stop-and-clean-up-the-compose-stack).
 
 ### Start the local server with one command
 
@@ -82,7 +124,7 @@ From the checkout, run the startup script.
 bash scripts/start-local-server.sh
 ```
 
-The script creates a local root `.env` with this checkout's Compose project name and a database password when one does not exist, then starts the web stack and applies migrations. It defaults to port `8000`. To use another port, follow the [port settings above](#play-locally). You can also specify a port when starting the server, for example with `APP_PORT=8766 bash scripts/start-local-server.sh`. The script refuses to create a new project when it detects the legacy `gomoku` database volume without its environment file, preserving that volume. Stop the server with `bash scripts/compose.sh down`.
+The script creates a local root `.env` with this checkout's Compose project name and a database password when one does not exist, then starts the web stack and applies migrations. It defaults to port `8000`. To use another port, follow the [port settings above](#play-locally). You can also specify a port when starting the server, for example with `APP_PORT=8766 bash scripts/start-local-server.sh`. The script refuses to create a new project when it detects the legacy `gomoku` database volume without its environment file, preserving that volume. See [how to stop the stack and keep saved games](#stop-and-clean-up-the-compose-stack).
 
 ## Modern Web Guidance release checks
 

@@ -24,9 +24,7 @@ Follow the [repository delivery policy](../../../AGENTS.md#git-and-pull-request-
 
 ## 3. Validate before pushing
 
-- Use the isolated Docker Compose environment assigned to this worktree. Never point commands at another worktree's project or database.
-- Before every push, ensure this worktree's Compose services are running with `bash scripts/compose.sh up --build -d`, then run `bash .codex/hooks/stop-validation.sh`.
-- The pre-push script runs Ruff format, Ruff lint, and pytest against this worktree's app container, then runs the web interaction suite in the [one-off Compose test container](../../../docs/development.md#run-tests) also used by GitHub CI. Require all four checks on every push. If a check fails, fix the first diagnostic, rerun the failing check, and then rerun the full validation. If the script prints `Skipping final validation`, validation did not run, even if the script exits successfully. Do not push. Resolve the Compose startup issue, confirm `app` appears in `bash scripts/compose.sh ps --status running --services`, then rerun the script and verify that all four checks completed.
+- Follow the [full pre-push validation procedure](../../../docs/development.md#pre-push-validation) in the task worktree.
 - If a validation fix changes repository files, review and commit those fixes as in step 2 before rerunning the full validation. Before pushing, confirm that all repository inputs used by validation, including source, tests, and configuration such as `pyproject.toml`, match the commit being pushed. If any inputs differ, rerun the full validation against the intended commit without including unrelated changes.
 - Run `git diff --check` and confirm the working tree contains no unintended changes before pushing.
 
@@ -38,15 +36,9 @@ Push the current task branch and set its upstream:
 git push -u origin HEAD
 ```
 
-If the push fails, leave the Compose environment running for further work. After a successful push, stop and remove this worktree's containers and network while retaining its database volume. If the host cleanup helper is configured, use its literal absolute-path invocation from the [host prerequisites](../../../docs/codex/prerequisites.md#optional-allow-routine-compose-cleanup-without-a-prompt). Otherwise, use the repository script:
-
-```bash
-bash scripts/stop-local-stack.sh
-```
-
-For a legacy Compose project name, verify that the project belongs to the current worktree before using `bash scripts/compose.sh down`.
-
-Obtain explicit authorization before deleting the worktree's database volume, including with `down -v`, `down --volumes`, or direct volume removal.
+If the push fails, leave the Compose environment running for further work.
+After a successful push, follow the [Compose cleanup procedure](../../../docs/development.md#stop-and-clean-up-the-compose-stack)
+from the task worktree and retain its database volume.
 
 For a push-only request, report the push and stop after cleanup. Continue to step 5 when PR delivery is in scope.
 

@@ -21,11 +21,9 @@ If startup or isolation breaks, disable the optional profile and recheck the def
 
 Run commands from this plan's dedicated worktree. Record `git status --short` and `git rev-parse HEAD` before starting. When the work needs Django and PostgreSQL, run `bash scripts/init-worktree-env.sh` and `bash scripts/compose.sh up --build -d`. Confirm `app` is listed by `bash scripts/compose.sh ps --status running --services`. If startup is interrupted, inspect `bash scripts/compose.sh ps -a` and follow the [Compose troubleshooting guide](../../../.agents/skills/create-worktree/references/compose-troubleshooting.md) before retrying in the same worktree.
 
-Run `bash scripts/check-docs.sh` after staging documentation changes. Use the full [pre-push validation](../../../.agents/skills/create-pr/SKILL.md#3-validate-before-pushing). Confirm Ruff formatting, Ruff lint, and pytest completed.
+Run `bash scripts/check-docs.sh` after staging documentation changes. Follow the full [pre-push validation procedure](../../development.md#pre-push-validation).
 
-If the hook reports `Skipping final validation`, address the stated cause. If the tracked `compose.yaml` is accidentally missing, confirm the deletion with `git status --short` and restore the file from the intended commit. If the root `.env` is missing or has no project name, run `bash scripts/init-worktree-env.sh` for a fresh worktree. For a previously initialized worktree, recover its original project name and local credentials before retrying so its database volume remains attached. Stop if the original settings cannot be recovered. Once the configuration is valid, start the intended stack as described above, confirm `app` is running, and rerun the hook.
-
-After pushing, use `bash scripts/stop-local-stack.sh` for a path-bound Compose project. For a legacy or directory-default project rejected by the helper, verify that the project belongs to this worktree before running `bash scripts/compose.sh down` from the same checkout. Both paths retain the database volume. See the [post-push cleanup procedure](../../../.agents/skills/create-pr/SKILL.md#4-push-the-branch).
+After pushing, follow the [Compose cleanup procedure](../../development.md#stop-and-clean-up-the-compose-stack) for the task worktree.
 
 ## Progress and decisions
 

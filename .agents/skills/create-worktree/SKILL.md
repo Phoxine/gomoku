@@ -40,4 +40,4 @@ The resolver uses Docker Compose's dotenv parser with a minimal probe configurat
 
 For the environment variable split and cleanup behavior, see [worktree isolation reference](references/multi-session-worktrees.md).
 
-For startup, isolation, port, health-check, or skipped-validation problems in an existing worktree, see [Compose troubleshooting](references/compose-troubleshooting.md). Investigate the affected worktree; do not create another worktree solely for read-only diagnosis.
+Use the [Compose cleanup procedure](../../../docs/development.md#stop-and-clean-up-the-compose-stack) to stop a worktree's stack. For startup, isolation, port, health-check, or skipped-validation problems in an existing worktree, see [Compose troubleshooting](references/compose-troubleshooting.md). Investigate the affected worktree; do not create another worktree solely for read-only diagnosis.

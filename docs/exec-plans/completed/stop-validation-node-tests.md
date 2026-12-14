@@ -17,7 +17,7 @@ Every task-branch push should run the same Node interaction suite that GitHub ru
 
 ### 1. Draft the developer workflow documentation
 
-Describe the containerized Node and Python checks in [development setup](../../development.md) and [pre-push validation](../../../.agents/skills/create-pr/SKILL.md#3-validate-before-pushing). Document the first-run image pull in [Codex host prerequisites](../../codex/prerequisites.md). Make the delivery instructions require completed Ruff format, Ruff lint, pytest, and Node checks against the intended commit. When a check fails, identify its diagnostic, fix the code, test, or environment as appropriate, and rerun the failing check and the full hook. Review the documented workflow alongside the hook behavior in the implementation PR. Follow the [skill validation workflow](../../../.agents/skills/validate-skill/SKILL.md) for the create-pr skill update.
+Describe the containerized Node and Python checks in [development setup](../../development.md) and [pre-push validation](../../../.agents/skills/create-pr/SKILL.md#3-validate-before-pushing). See [Run tests](../../development.md#run-tests) for the first-run image pull. Make the delivery instructions require completed Ruff format, Ruff lint, pytest, and Node checks against the intended commit. When a check fails, identify its diagnostic, fix the code, test, or environment as appropriate, and rerun the failing check and the full hook. Review the documented workflow alongside the hook behavior in the implementation PR. Follow the [skill validation workflow](../../../.agents/skills/validate-skill/SKILL.md) for the create-pr skill update.
 
 ### 2. Add the Node check and regression coverage
 
