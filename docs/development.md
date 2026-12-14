@@ -88,6 +88,25 @@ described in the prerequisites applies. The user can approve a specific
 blocked command with `ratchet approve` after confirming the target and
 intended deletion.
 
+## Maintain Ratchet rules
+
+Update `.ratchet/checks.yaml` with Ratchet commands. For a custom rule, write
+the candidate in a separate file. Preview it with
+`ratchet propose --file <candidate> --level <level> --dry-run`, then use
+`ratchet propose --file <candidate> --level <level> --no-hooks` to install
+the accepted rule at the same level. Review automatic proposals before
+accepting them with `ratchet setup`. See the
+[Ratchet command reference](https://github.com/itsthecsguy/ratchet#commands).
+
+Use `ratchet promote` or `ratchet demote` for level changes. When replacing an
+existing rule, prepare a temporary checkout with a copy of the current rules
+excluding the rule being replaced. Run `ratchet propose` there, then copy the
+Ratchet-generated file back after confirming that the other rules are intact.
+`ratchet propose` rejects candidates with an ID already present in its checkout.
+
+Review the generated diff, run `ratchet test`, and use `ratchet try` with
+complete commands that should trigger the rule and commands that should pass.
+
 ## Browser UI guidance
 
 Use the [Modern Web Guidance skill](../.agents/skills/modern-web-guidance/SKILL.md) when writing or reviewing browser UI. Its [CLI wrapper](../scripts/modern-web-guidance.sh) runs the pinned package and disables telemetry in a [one-off Node container](../compose.guidance.yaml). It needs Docker Compose on the host. It can run before worktree environment initialization.

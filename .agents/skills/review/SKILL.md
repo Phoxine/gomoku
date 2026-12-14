@@ -6,6 +6,7 @@ description: Review code changes for correctness, security, performance, and arc
 # Code Review
 
 For changes to a skill, follow the [skill validation guidance](../validate-skill/SKILL.md), including its checks for clear command instructions.
+When reviewing `.ratchet/checks.yaml`, check that the changes followed the [Ratchet rule workflow](../../../docs/development.md#maintain-ratchet-rules).
 
 ## Task
 

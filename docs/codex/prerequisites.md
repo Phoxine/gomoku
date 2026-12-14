@@ -28,7 +28,9 @@ See the development guide for [Docker and Compose setup](../development.md#devel
 
 Follow [Ratchet's installation guide](https://github.com/itsthecsguy/ratchet#install--update)
 for your platform. Run `ratchet --version` in the environment where you launch
-Codex to confirm the binary is on your path.
+Codex to confirm the binary is on your path. Follow the
+[Ratchet rule workflow](../development.md#maintain-ratchet-rules) when changing
+the project rules.
 
 To opt in, make sure the primary checkout contains `.ratchet/checks.yaml`,
 then run this command from its root to register or refresh Ratchet's Codex hooks.
