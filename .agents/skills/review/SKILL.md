@@ -1,6 +1,6 @@
 ---
 name: review
-description: Review code changes for correctness, security, performance, and compliance with project architecture rules.
+description: Review code changes for correctness, security, performance, and architecture compliance, and address GitHub PR review comments.
 ---
 
 # Code Review
@@ -31,3 +31,10 @@ report each remaining finding and why it could not be resolved. Record any
 unresolved non-blocking findings and their rationale in the final report. If a
 finding cannot be resolved, report the blocker rather than treating the review
 as passed.
+
+## GitHub PR comments
+
+- Leave every GitHub PR review thread for the user to resolve, including after a
+  fix has been pushed and verified.
+- Post a reply to a PR comment only when the user explicitly asks for a reply.
+  Requests to read or fix comments authorize only the requested work.
