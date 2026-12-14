@@ -91,9 +91,28 @@ Leave `no-env-edits` and `no-down-v` deferred. The existing templates missed Git
 - [x] 2026-12-10. Reviewed the scope, acceptance cases, delivery order, and recovery steps.
 - [x] 2026-12-14. Verified the pilot baseline and the Compose wrapper rule in the local test environment.
 - [ ] Validate the host Python command rule.
-- [ ] Validate the web interaction test freshness rule with local Codex evidence.
+- [x] 2026-12-14. Validated the web interaction test freshness rule at `shadow`.
+- [ ] Observe web freshness events during ordinary Codex work and decide whether to promote the rule.
 
 ## Outcomes and retrospective
+
+### Web interaction test freshness
+
+Live Codex CLI 0.177.4 sessions in a disposable checkout used Ratchet 0.3.0
+and the pinned Node 24.15.0 Compose image. The Codex `PostToolUse` payload
+contained output text without a separate exit code. A passing run
+(`ℹ pass 26`, `ℹ fail 0`) after an in-scope edit stayed quiet. A deliberate
+failing assertion (`ℹ pass 26`, `ℹ fail 1`), an edit after a passing run, and
+a passing host-only Node diagnosis each produced a web freshness event at
+`Stop`. An unrelated documentation edit produced no web freshness event.
+The temporary edits were reverted.
+
+Keep the rule at `shadow` while observing ordinary Codex work. The controlled
+sessions showed how the rule handles passing, failing, and stale test runs.
+During the trial, check whether the events coincide with a useful rerun and
+how often they occur while work is still in progress.
+
+### Earlier milestones
 
 The Compose wrapper trial started from `aee7d1b315a3f172dd466a7df21b116ac26750c0`,
 which includes PR #124. Ratchet 0.2.2 and Codex CLI 0.177.4 passed the five
@@ -124,5 +143,3 @@ The live warning, rejection, and control commands behaved the same way on
 PR #127 review identified a gap for Docker's global `--context` flag before
 `compose`. The follow-up covers both flag forms and adds a read-only control
 with both `--context` and `--profile`.
-
-Host Python command guidance and web interaction test freshness remain pending.
