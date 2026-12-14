@@ -65,3 +65,25 @@ checks:
         - docker compose --profile up ps
         - docker --context default compose --profile up ps
         - bash scripts/modern-web-guidance.sh
+
+  - id: container-pytest
+    kind: action
+    from: { source: AGENTS.md, quote: "The development environment is entirely containerized." }
+    level: warn
+    match: { pattern: "^uv\\s+run\\s+pytest(?:\\s|$)" }
+    message: "Run bash scripts/compose.sh exec app uv run pytest. Keep pytest flags and make test paths relative to /workspace/src (for example, src/tests/test_file.py becomes tests/test_file.py)."
+    fix: "From the worktree root, run `bash scripts/compose.sh exec app uv run pytest` with the same options and test selections. Adjust relative paths for the app container's working directory, /workspace/src."
+    tests:
+      match:    ["uv run pytest", "uv run pytest tests/game_service_test.py", "uv run pytest --collect-only", "uv run pytest --collect-only src/tests/game_service_test.py"]
+      no_match: ["bash scripts/compose.sh exec app uv run pytest", "bash scripts/compose.sh exec app uv run pytest --collect-only", "bash scripts/compose.sh exec -T app uv run pytest", "bash scripts/compose.sh exec -T app uv run pytest --collect-only tests/game_service_test.py", "uv --version", "uv run --no-project --no-sync --no-python-downloads python .codex/hooks/pre_tool_use_policy.py"]
+
+  - id: container-uv-sync
+    kind: action
+    from: { source: AGENTS.md, quote: "Do not install project dependencies or run databases on the local host." }
+    level: warn
+    match: { pattern: "^uv\\s+sync(?:\\s|$)" }
+    message: "Set up project dependencies in the worktree containers by following Development setup in docs/development.md."
+    fix: "Follow the Development setup section of docs/development.md to initialize and build the worktree containers."
+    tests:
+      match:    ["uv sync", "uv sync --locked"]
+      no_match: ["bash scripts/compose.sh exec app uv sync", "uv --version", "uv run --no-project --no-sync --no-python-downloads python .codex/hooks/pre_tool_use_policy.py"]

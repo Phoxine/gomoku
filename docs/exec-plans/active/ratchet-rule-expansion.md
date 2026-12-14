@@ -90,7 +90,7 @@ Leave `no-env-edits` and `no-down-v` deferred. The existing templates missed Git
 - [x] 2026-12-10. Confirmed `warn` for the two host Python commands, with coverage for the Compose and host hook commands that should remain free of warnings.
 - [x] 2026-12-10. Reviewed the scope, acceptance cases, delivery order, and recovery steps.
 - [x] 2026-12-14. Verified the pilot baseline and the Compose wrapper rule in the local test environment.
-- [ ] Validate the host Python command rule.
+- [x] 2026-12-14. Validated the host Python command rules at `warn`.
 - [x] 2026-12-14. Validated the web interaction test freshness rule at `shadow`.
 - [ ] Observe web freshness events during ordinary Codex work and decide whether to promote the rule.
 
@@ -143,3 +143,13 @@ The live warning, rejection, and control commands behaved the same way on
 PR #127 review identified a gap for Docker's global `--context` flag before
 `compose`. The follow-up covers both flag forms and adds a read-only control
 with both `--context` and `--profile`.
+
+On base `4e24a27`, Ratchet 0.3.0 passed 11 new host Python fixtures and all
+25 existing fixtures. Lint still reported the single volume-deletion
+`W102`. A dry run and replayed Codex `PreToolUse` events produced the
+intended guidance for `uv run pytest` and `uv sync` without executing
+either command. Both Compose pytest forms, the host hook invocation, and
+`uv --version` stayed quiet. In a live Codex CLI 0.177.4 session in a
+disposable clone, the project hooks were active, the existing Git diff
+diagnostics ran, and the `uv --version` control completed without a
+Ratchet warning.
