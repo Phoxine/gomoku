@@ -5,9 +5,6 @@ description: Review code changes for correctness, security, performance, and arc
 
 # Code Review
 
-For changes to a skill, follow the [skill validation guidance](../validate-skill/SKILL.md), including its checks for clear command instructions.
-When reviewing `.ratchet/checks.yaml`, check that the changes followed the [Ratchet rule workflow](../../../docs/development.md#maintain-ratchet-rules).
-
 ## Task
 
 Determine the requested review scope and inspect all relevant changes, including task commits, staged and unstaged changes, and relevant untracked files. For task-branch work, compare against the intended base; do not assume the latest commit represents the whole task. Focus on:
@@ -16,6 +13,7 @@ Determine the requested review scope and inspect all relevant changes, including
 2. Potential security vulnerabilities, including SQL injection, cross-site scripting (XSS), and unvalidated input.
 3. Performance issues, including N+1 queries and unnecessary re-rendering.
 4. Compliance with the architecture rules defined in `AGENTS.md`.
+5. Whether skill changes follow the [skill validation guidance](../validate-skill/SKILL.md) and `.ratchet/checks.yaml` changes follow the [Ratchet rule workflow](../../../docs/development.md#maintain-ratchet-rules).
 
 ## Output Format
 
