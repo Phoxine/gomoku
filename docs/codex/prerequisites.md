@@ -28,7 +28,8 @@ See the development guide for [Docker and Compose setup](../development.md#devel
 
 Follow [Ratchet's installation guide](https://github.com/itsthecsguy/ratchet#install--update)
 for your platform. Run `ratchet --version` in the environment where you launch
-Codex to confirm the binary is on your path.
+Codex to confirm the binary is on your path. The local pilot was verified
+with [Ratchet 0.3.0](https://github.com/itsthecsguy/ratchet/releases/tag/v0.3.0).
 
 To opt in, make sure the primary checkout contains `.ratchet/checks.yaml`,
 then run this command from its root to register or refresh Ratchet's Codex hooks.
@@ -49,7 +50,7 @@ and `run` calls from Codex. Refresh and review the hooks after receiving the
 rule so Codex loads its `PreToolUse` handler. For project or file overrides,
 follow [Development setup](../development.md#development-setup). For shutdown,
 follow the [volume-preserving cleanup procedure](../development.md#stop-and-clean-up-the-compose-stack).
-Ratchet 0.2.2 matches normalized command text. Quoted override values with spaces
+Ratchet 0.3.0 matches normalized command text. Quoted override values with spaces
 can cause a missed or unexpected warning because the matcher loses the original
 argument boundaries.
 
