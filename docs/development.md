@@ -90,22 +90,29 @@ intended deletion.
 
 ## Maintain Ratchet rules
 
-Update `.ratchet/checks.yaml` with Ratchet commands. For a custom rule, write
-the candidate in a separate file. Preview it with
+You can edit `.ratchet/checks.yaml` directly or use Ratchet to write it. To
+install a custom rule through Ratchet, write the candidate in a separate file.
+Preview it with
 `ratchet propose --file <candidate> --level <level> --dry-run`, then use
 `ratchet propose --file <candidate> --level <level> --no-hooks` to install
 the accepted rule at the same level. Review automatic proposals before
-accepting them with `ratchet setup`. See the
+accepting them with `ratchet setup`. Use `ratchet promote` or `ratchet demote`
+for level changes. See the
 [Ratchet command reference](https://github.com/itsthecsguy/ratchet#commands).
 
-Use `ratchet promote` or `ratchet demote` for level changes. When replacing an
-existing rule, prepare a temporary checkout with a copy of the current rules
-excluding the rule being replaced. Run `ratchet propose` there, then copy the
-Ratchet-generated file back after confirming that the other rules are intact.
-`ratchet propose` rejects candidates with an ID already present in its checkout.
+Before committing a hand-written or modified rule, review the diff and verify
+its behavior:
 
-Review the generated diff, run `ratchet test`, and use `ratchet try` with
-complete commands that should trigger the rule and commands that should pass.
+1. Run `ratchet lint` and resolve new findings relevant to the change.
+2. Include positive and negative examples in the rule. Run `ratchet test`
+   and confirm it lists the changed rule and passes its examples.
+3. For command rules, use `ratchet try` with complete commands as people run
+   them. Check expected triggers and allowed controls, including options that
+   affect the result. For other rule types, validate with representative
+   inputs such as file changes or test-result traces. For changes that rely
+   on hook behavior, replay representative hook events in a disposable checkout.
+
+Apply the same behavior checks to generated rules when accepting them.
 
 ## Browser UI guidance
 
