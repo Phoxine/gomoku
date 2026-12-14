@@ -56,7 +56,7 @@ of `0 new rules` means setup found no automatic proposals. Use
 `ratchet lint --all` to inspect guidance Ratchet identifies as unchecked.
 Some guidance requires judgment, such as verifying that a user authorized a
 PR reply. To add a custom rule for a specific command, follow the
-[Ratchet rule format](https://github.com/itsthecsguy/ratchet/blob/v0.3.0/docs/SKILL-FORMAT.md)
+[Ratchet rule format](https://github.com/itsthecsguy/ratchet/blob/main/docs/SKILL-FORMAT.md)
 and use `ratchet test` to run its test cases. Use `ratchet try "<command>"`
 to simulate how the rule would respond to a command.
 
