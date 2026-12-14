@@ -5,6 +5,8 @@ description: Review code changes for correctness, security, performance, and arc
 
 # Code Review
 
+For changes to a skill, follow the [skill validation guidance](../validate-skill/SKILL.md), including its checks for clear command instructions.
+
 ## Task
 
 Determine the requested review scope and inspect all relevant changes, including task commits, staged and unstaged changes, and relevant untracked files. For task-branch work, compare against the intended base; do not assume the latest commit represents the whole task. Focus on:

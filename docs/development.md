@@ -81,6 +81,12 @@ the resources in place if ownership remains uncertain.
 These cleanup commands remove containers and the project network and retain the
 database volume. Obtain explicit authorization before deleting a database
 volume, including with `down -v`, `down --volumes`, or direct volume removal.
+For Codex sessions with the [optional Ratchet hooks](codex/prerequisites.md#optional-install-ratchet-for-local-trials),
+the `no-down-v` rule blocks matching volume-removal commands through direct
+Docker Compose and the worktree wrapper. The same quoted-argument limitation
+described in the prerequisites applies. The user can approve a specific
+blocked command with `ratchet approve` after confirming the target and
+intended deletion.
 
 ## Browser UI guidance
 
