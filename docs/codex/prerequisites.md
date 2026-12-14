@@ -44,6 +44,18 @@ there too. Keep `.ratchet/checks.yaml` in each linked worktree where you want
 Ratchet to check test freshness. Keep the generated `.codex/hooks.json` local
 to the primary checkout. See the [Codex hooks guide](https://learn.chatgpt.com/docs/hooks#where-codex-looks-for-hooks).
 
+The local Compose check warns on direct `docker compose up`, `down`, `exec`,
+and `run` calls from Codex, including when `--context` precedes `compose`.
+Refresh and review the hooks after receiving the rule so Codex loads its
+`PreToolUse` handler. Confirm the intended Docker context before using the
+wrapper. For worktree project setup, follow
+[Development setup](../development.md#development-setup). For the
+`compose.web.yaml` override, see [Play locally](../development.md#play-locally).
+For shutdown, follow the
+[volume-preserving cleanup procedure](../development.md#stop-and-clean-up-the-compose-stack).
+Quoted override values with spaces can cause a missed or unexpected warning
+when Ratchet's matcher loses the original argument boundaries.
+
 ## Optional: allow writes to task worktrees
 
 When using the `workspace-write` sandbox, you can add the shared task worktree

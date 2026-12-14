@@ -6,7 +6,7 @@ Give Codex immediate guidance when it runs Docker Compose directly or runs proje
 
 Use [PR #124](https://github.com/Phoxine/gomoku/pull/124) as the baseline for the existing Python `tests-fresh` trial. It verified a Compose-aware rule with `ratchet propose` after the built-in template treated successful Compose runs as stale. The follow-up is local and opt-in. It adds no CI job, shared hooks, or Git hook. Keep the current command policy, sandbox, and required pre-push validation in place.
 
-The project's [environment requirements](../../../AGENTS.md#environment-setup-and-testing), [Compose wrapper](../../../scripts/compose.sh), and [test commands](../../development.md#run-tests) define the expected workflow. Use [Ratchet's README](https://github.com/itsthecsguy/ratchet#1-typecheck-your-existing-skills) and [rule format](https://github.com/itsthecsguy/ratchet/blob/v0.2.2/docs/SKILL-FORMAT.md) for candidate rules and fixtures. The local pilot was tested with [Ratchet v0.2.2](https://github.com/itsthecsguy/ratchet/releases/tag/v0.2.2). Record the versions used for each follow-up test.
+The project's [environment requirements](../../../AGENTS.md#environment-setup-and-testing), [Compose wrapper](../../../scripts/compose.sh), and [test commands](../../development.md#run-tests) define the expected workflow. Use [Ratchet's README](https://github.com/itsthecsguy/ratchet#1-typecheck-your-existing-skills) and [rule format](https://github.com/itsthecsguy/ratchet/blob/v0.3.0/docs/SKILL-FORMAT.md) for candidate rules and fixtures. The original pilot used [Ratchet 0.2.2](https://github.com/itsthecsguy/ratchet/releases/tag/v0.2.2). Use [Ratchet 0.3.0](https://github.com/itsthecsguy/ratchet/releases/tag/v0.3.0) for the follow-up and record the versions used.
 
 ## Milestone 1 — Verify the baseline and hook loading
 
@@ -89,10 +89,40 @@ Leave `no-env-edits` and `no-down-v` deferred. The existing templates missed Git
 - [x] 2026-12-10. Confirmed `warn` for the daily Compose wrapper pilot and a separate `enforce` test in a disposable checkout.
 - [x] 2026-12-10. Confirmed `warn` for the two host Python commands, with coverage for the Compose and host hook commands that should remain free of warnings.
 - [x] 2026-12-10. Reviewed the scope, acceptance cases, delivery order, and recovery steps.
-- [ ] Verify the pilot baseline and complete the Compose-wrapper rule.
+- [x] 2026-12-14. Verified the pilot baseline and the Compose wrapper rule in the local test environment.
 - [ ] Validate the host Python command rule.
 - [ ] Validate the web interaction test freshness rule with local Codex evidence.
 
 ## Outcomes and retrospective
 
-Implementation is pending. Record accepted matchers, real hook behavior, false positives, and follow-ups before moving this plan to the completed directory.
+The Compose wrapper trial started from `aee7d1b315a3f172dd466a7df21b116ac26750c0`,
+which includes PR #124. Ratchet 0.2.2 and Codex CLI 0.177.4 passed the five
+Python baseline fixtures and 17 Compose command fixtures. Lint reported the
+same two `W102` findings for credential staging and volume deletion.
+
+In a disposable clone, Codex showed a `PreToolUse` warning and
+`docker compose up --help` displayed its help. In the linked worktree,
+`/hooks` showed the primary checkout's `.codex/hooks.json` and
+`.codex/config.toml` as active. Ratchet read the linked worktree's rules
+and recorded the `enforce` rejection in that worktree's event log.
+`docker compose version` and `bash scripts/compose.sh up --help` both
+succeeded. The existing Git diff diagnostics hook still ran. The test
+worktree's rule was returned to `warn`.
+
+Codex displays the first sentence of the Ratchet warning, so the wrapper
+guidance is in that sentence. Ratchet's normalized command text strips
+argument boundaries. A quoted override containing spaces can miss a warning,
+and a quoted value ending in an operation name can trigger a warning on a
+read-only command. Keep the rule advisory and record this limitation in the
+Codex prerequisites.
+
+After upgrading to Ratchet 0.3.0, all 22 fixtures passed again. The baseline
+and the implementation both reported one `W102` for volume deletion.
+The live warning, rejection, and control commands behaved the same way on
+0.3.0. The quoted override limitation also reproduced.
+
+PR #127 review identified a gap for Docker's global `--context` flag before
+`compose`. The follow-up covers both flag forms and adds a read-only control
+with both `--context` and `--profile`.
+
+Host Python command guidance and web interaction test freshness remain pending.
