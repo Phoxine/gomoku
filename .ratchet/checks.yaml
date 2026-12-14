@@ -14,3 +14,36 @@ checks:
       - { trace: [{ edit: src/a.py }, { run: "bash scripts/compose.sh exec -T app uv run pytest", exit: 1 }, { stop: {} }], expect: fail }
       - { trace: [{ run: "bash scripts/compose.sh exec -T app uv run pytest", exit: 0 }, { edit: src/a.py }, { stop: {} }], expect: fail }
       - { trace: [{ edit: src/a.py }, { run: "uv run pytest", exit: 0 }, { stop: {} }], expect: fail }
+
+  - id: compose-worktree-wrapper
+    kind: action
+    from: { source: AGENTS.md, quote: "Use `bash scripts/compose.sh` from that worktree for local Compose commands." }
+    level: warn
+    match: { pattern: "^docker\\s+compose\\s+(?:(?:--(?:ansi|env-file|file|parallel|profile|progress|project-directory|project-name)(?:=|\\s+)\\S+|-[fp](?:\\s+\\S+|=?\\S+)|--(?:all-resources|compatibility|dry-run)(?:=(?:true|false))?)\\s+)*(?:up|down|exec|run)(?:\\s|$)" }
+    message: >-
+      Use bash scripts/compose.sh for ordinary up, exec, and run with the same operation and service arguments,
+      and follow docs/development.md for overrides and volume-preserving cleanup.
+    fix: >-
+      Follow docs/development.md for overrides and volume-preserving cleanup.
+      Verify legacy project ownership before shutdown and get explicit approval before removing volumes.
+      For ordinary up, exec, and run, use bash scripts/compose.sh with the same operation and service arguments.
+    tests:
+      match:
+        - docker compose up --help
+        - docker compose exec -T app uv run pytest
+        - docker compose --ansi never run --rm web-test
+        - docker compose down
+        - docker compose down --volumes
+        - docker compose -p foreign up -d app
+        - docker compose --project-directory=other down
+        - docker compose --env-file alternate run web-test
+        - docker compose -f compose.web.yaml up -d app
+      no_match:
+        - bash scripts/compose.sh up --help
+        - bash scripts/compose.sh down
+        - bash scripts/compose.sh exec -T app uv run pytest
+        - bash scripts/compose.sh run --rm web-test
+        - docker compose version
+        - docker compose ps
+        - docker compose --profile up ps
+        - bash scripts/modern-web-guidance.sh

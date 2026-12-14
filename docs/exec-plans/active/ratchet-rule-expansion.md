@@ -89,10 +89,31 @@ Leave `no-env-edits` and `no-down-v` deferred. The existing templates missed Git
 - [x] 2026-12-10. Confirmed `warn` for the daily Compose wrapper pilot and a separate `enforce` test in a disposable checkout.
 - [x] 2026-12-10. Confirmed `warn` for the two host Python commands, with coverage for the Compose and host hook commands that should remain free of warnings.
 - [x] 2026-12-10. Reviewed the scope, acceptance cases, delivery order, and recovery steps.
-- [ ] Verify the pilot baseline and complete the Compose-wrapper rule.
+- [x] 2026-12-14. Verified the pilot baseline and the Compose wrapper rule in the local test environment.
 - [ ] Validate the host Python command rule.
 - [ ] Validate the web interaction test freshness rule with local Codex evidence.
 
 ## Outcomes and retrospective
 
-Implementation is pending. Record accepted matchers, real hook behavior, false positives, and follow-ups before moving this plan to the completed directory.
+The Compose wrapper trial started from `aee7d1b315a3f172dd466a7df21b116ac26750c0`,
+which includes PR #124. Ratchet 0.2.2 and Codex CLI 0.177.4 passed the five
+Python baseline fixtures and 17 Compose command fixtures. Lint reported the
+same two `W102` findings for credential staging and volume deletion.
+
+In a disposable clone, Codex showed a `PreToolUse` warning and
+`docker compose up --help` displayed its help. In the linked worktree,
+`/hooks` showed the primary checkout's `.codex/hooks.json` and
+`.codex/config.toml` as active. Ratchet read the linked worktree's rules
+and recorded the `enforce` rejection in that worktree's event log.
+`docker compose version` and `bash scripts/compose.sh up --help` both
+succeeded. The existing Git diff diagnostics hook still ran. The test
+worktree's rule was returned to `warn`.
+
+Codex displays the first sentence of the Ratchet warning, so the wrapper
+guidance is in that sentence. Ratchet's normalized command text strips
+argument boundaries. A quoted override containing spaces can miss a warning,
+and a quoted value ending in an operation name can trigger a warning on a
+read-only command. Keep the rule advisory and record this limitation in the
+Codex prerequisites.
+
+Host Python command guidance and web interaction test freshness remain pending.
