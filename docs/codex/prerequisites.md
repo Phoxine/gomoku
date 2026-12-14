@@ -56,6 +56,13 @@ For shutdown, follow the
 Quoted override values with spaces can cause a missed or unexpected warning
 when Ratchet's matcher loses the original argument boundaries.
 
+The host Python checks warn when Codex directly runs `uv run pytest` or
+`uv sync`. Run the Python suite with
+`bash scripts/compose.sh exec -T app uv run pytest`. For dependency setup, follow
+[Development setup](../development.md#development-setup) to build the worktree
+containers. The Codex hooks' host `uv run --no-project` command is outside
+these checks.
+
 ## Optional: allow writes to task worktrees
 
 When using the `workspace-write` sandbox, you can add the shared task worktree
