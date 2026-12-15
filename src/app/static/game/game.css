@@ -91,8 +91,14 @@
   box-shadow: 0 20px 60px #202a263d;
 }
 
+.forbidden-dialog:modal {
+  overscroll-behavior: contain;
+}
+
 .forbidden-dialog::backdrop {
   background: #202a2670;
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 .forbidden-dialog h2 {
@@ -175,4 +181,25 @@
   .cell.black::after { background: CanvasText; }
   .cell.white::after { background: Canvas; }
   .cell:focus-visible { outline-color: Highlight; }
+}
+
+@media (max-width: 600px), (pointer: coarse) {
+  .mode-select,
+  .policy-toggle,
+  .restore input,
+  .restore-row button,
+  .new-game {
+    min-block-size: 48px;
+  }
+
+  .mode-select,
+  .policy-toggle,
+  .restore input,
+  .new-game {
+    font-size: max(1rem, 1em);
+  }
+
+  .restore-row button {
+    min-inline-size: 48px;
+  }
 }
