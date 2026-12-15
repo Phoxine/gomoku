@@ -32,31 +32,72 @@ Codex to confirm the binary is on your path. Follow the
 [Ratchet rule workflow](../development.md#maintain-ratchet-rules) when changing
 the project rules.
 
-To opt in, make sure the primary checkout contains `.ratchet/checks.yaml`,
-then run this command from its root to register or refresh Ratchet's Codex hooks.
+To opt in, run the preview from the primary checkout. Review each proposed rule
+and its enforcement level before installing it.
 
 ```bash
-ratchet sync --harness codex
+ratchet setup --harness codex --dry-run
 ```
+
+If you want to install the proposed rules, run
+`ratchet setup --harness codex` and choose a level at the prompt. Pressing
+Enter selects `enforce`, which can block matching commands. Setup writes the
+accepted rules to `.ratchet/checks.yaml`, checks their test cases, and
+synchronizes the Codex hooks. If you only want to enable the rules already in
+`.ratchet/checks.yaml`, run `ratchet sync --harness codex` to register the hooks.
 
 Open the Codex CLI in the primary checkout and use `/hooks` to review and
 approve the generated hooks on first use. Codex CLI 0.175.0 also loads the
 primary checkout's project hooks in linked worktrees, so this approval applies
-there too. Keep `.ratchet/checks.yaml` in each linked worktree where you want
-Ratchet to check test freshness. Keep the generated `.codex/hooks.json` local
-to the primary checkout. See the [Codex hooks guide](https://learn.chatgpt.com/docs/hooks#where-codex-looks-for-hooks).
+there too. Keep the generated `.codex/hooks.json` local to the primary checkout
+and the rules you want to use in each checkout's `.ratchet/checks.yaml`.
+See the [Codex hooks guide](https://learn.chatgpt.com/docs/hooks#where-codex-looks-for-hooks).
+
+Run the same setup preview to check for additional installable rules. A result
+of `0 new rules` means setup found no automatic proposals. Use
+`ratchet lint --all` to inspect guidance Ratchet identifies as unchecked.
+Some guidance requires judgment, such as verifying that a user authorized a
+PR reply. To add a custom rule for a specific command, follow the
+[Ratchet rule format](https://github.com/itsthecsguy/ratchet/blob/main/docs/SKILL-FORMAT.md)
+and use `ratchet test` to run its test cases. Use `ratchet try "<command>"`
+to simulate how the rule would respond to a command.
+
+An existing approved hook picks up rule changes for events it already handles.
+For example, a new Bash command rule can use the existing Bash hook. When a
+custom rule needs a new hook, add the rule to the primary checkout's
+`.ratchet/checks.yaml` in the custom-rule step above before running
+`ratchet sync --harness codex` from the primary checkout. Sync generates hooks
+from that checkout's plan. A write rule defined only in a linked worktree needs
+an `apply_patch` matcher generated from a write rule in the primary plan before
+Ratchet can check `apply_patch` edits in that worktree. Start a new Codex CLI
+session and use `/hooks` to review and approve any new or changed hook.
+
+The web interaction freshness check records a `shadow` event at Codex Stop
+if `game.js` or its Node interaction test changed since the last passing
+[Compose web test](../development.md#run-tests). Inspect these local events
+with `ratchet log --rule web-interaction-tests-fresh`.
 
 The local Compose check warns on direct `docker compose up`, `down`, `exec`,
 and `run` calls from Codex, including when `--context` precedes `compose`.
-Refresh and review the hooks after receiving the rule so Codex loads its
-`PreToolUse` handler. Confirm the intended Docker context before using the
-wrapper. For worktree project setup, follow
+Confirm the intended Docker context before using the wrapper. For worktree
+project setup, follow
 [Development setup](../development.md#development-setup). For the
 `compose.web.yaml` override, see [Play locally](../development.md#play-locally).
 For shutdown, follow the
 [volume-preserving cleanup procedure](../development.md#stop-and-clean-up-the-compose-stack).
 Quoted override values with spaces can cause a missed or unexpected warning
 when Ratchet's matcher loses the original argument boundaries.
+
+The host Python checks warn when Codex directly runs `uv run pytest` or
+`uv sync`. Run pytest from the worktree root with
+`bash scripts/compose.sh exec -T app uv run pytest`. Keep pytest options such
+as `--collect-only` and adjust relative paths for the app container's working
+directory, `/workspace/src`. For example, use `tests/game_service_test.py`
+inside the container to select `src/tests/game_service_test.py` from the
+worktree root. For dependency setup, follow
+[Development setup](../development.md#development-setup) to build the worktree
+containers. The Codex hooks' host `uv run --no-project` command is outside
+these checks.
 
 ## Optional: allow writes to task worktrees
 

@@ -5,6 +5,7 @@ description: Create or update English domain documentation for a feature, includ
 
 ## Feature Documentation
 
+- Follow the [documentation link guidance](../../../docs/index.md#writing-and-reviewing-documentation) when adding or updating links.
 - For every feature, create or update English documentation in `docs/domains/<domain>/` in the same change as the implementation. Keep it accurate as the feature evolves.
 - Maintain `apis.md` for affected APIs using the endpoint format below.
 - Maintain `db-schemas.md` for affected database structures: describe tables and their purpose, columns (types, nullability, defaults, constraints, and descriptions), indexes, foreign keys, relationships, and meaningful enum or status values.

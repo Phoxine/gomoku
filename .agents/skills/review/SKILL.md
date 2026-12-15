@@ -13,7 +13,9 @@ Determine the requested review scope and inspect all relevant changes, including
 2. Potential security vulnerabilities, including SQL injection, cross-site scripting (XSS), and unvalidated input.
 3. Performance issues, including N+1 queries and unnecessary re-rendering.
 4. Compliance with the architecture rules defined in `AGENTS.md`.
-5. Whether skill changes follow the [skill validation guidance](../validate-skill/SKILL.md) and `.ratchet/checks.yaml` changes follow the [Ratchet rule workflow](../../../docs/development.md#maintain-ratchet-rules).
+5. Whether added or updated documentation links follow the
+   [documentation link guidance](../../../docs/index.md#writing-and-reviewing-documentation).
+6. Whether skill changes follow the [skill validation guidance](../validate-skill/SKILL.md) and `.ratchet/checks.yaml` changes follow the [Ratchet rule workflow](../../../docs/development.md#maintain-ratchet-rules).
 
 ## Output Format
 
