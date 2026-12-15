@@ -84,7 +84,8 @@ volume, including with `down -v`, `down --volumes`, or direct volume removal.
 For Codex sessions with the [optional Ratchet hooks](codex/prerequisites.md#optional-install-ratchet-for-local-trials),
 the `no-down-v` rule blocks matching volume-removal commands through direct
 Docker Compose and the worktree wrapper, including repeated short flags such
-as `-vv` and the deprecated `--volume` alias. A separate flag later in the
+as `-vv`, the deprecated `--volume` and `--workdir` aliases, and option values
+such as `-f "my compose.yaml"`. A separate flag later in the
 command that sets volume removal to false does not cancel a Ratchet match for
 an earlier enabled flag. The quoted-argument limitation in the prerequisites
 also applies. The user can approve a specific blocked command with

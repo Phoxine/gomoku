@@ -85,8 +85,11 @@ project setup, follow
 `compose.web.yaml` override, see [Play locally](../development.md#play-locally).
 For shutdown, follow the
 [volume-preserving cleanup procedure](../development.md#stop-and-clean-up-the-compose-stack).
-Quoted override values with spaces can cause a missed or unexpected warning
-when Ratchet's matcher loses the original argument boundaries.
+Ratchet removes quotes and joins the arguments before matching command rules.
+Quoted option values with spaces can still make an argument look like a
+separate subcommand or flag. This can cause a missed or unexpected warning from
+the Compose wrapper check or a missed or unexpected block from the enforcing
+`no-down-v` check. Explicit approval is still required for volume removal.
 
 The host Python checks warn when Codex directly runs `uv run pytest` or
 `uv sync`. Run pytest from the worktree root with
