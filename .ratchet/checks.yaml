@@ -15,6 +15,21 @@ checks:
       - { trace: [{ run: "bash scripts/compose.sh exec -T app uv run pytest", exit: 0 }, { edit: src/a.py }, { stop: {} }], expect: fail }
       - { trace: [{ edit: src/a.py }, { run: "uv run pytest", exit: 0 }, { stop: {} }], expect: fail }
 
+  - id: web-interaction-tests-fresh
+    kind: freshness
+    from: { source: docs/development.md, quote: "bash scripts/compose.sh run --rm --no-deps -T --interactive=false web-test" }
+    level: shadow
+    when: { changed: [src/app/static/game/game.js, scripts/tests/game_web_interactions_test.js] }
+    require: { commands: ["bash scripts/compose.sh run --rm --no-deps -T --interactive=false web-test"], accept_scoped: false }
+    message: "Web interaction files changed since the last passing Compose web test."
+    fix: "Run `bash scripts/compose.sh run --rm --no-deps -T --interactive=false web-test`."
+    tests:
+      - { trace: [{ edit: src/app/static/game/game.js }, { run: "bash scripts/compose.sh run --rm --no-deps -T --interactive=false web-test", exit: 0 }, { stop: {} }], expect: pass }
+      - { trace: [{ edit: scripts/tests/game_web_interactions_test.js }, { run: "bash scripts/compose.sh run --rm --no-deps -T --interactive=false web-test", exit: 1 }, { stop: {} }], expect: fail }
+      - { trace: [{ edit: src/app/static/game/game.js }, { run: "bash scripts/compose.sh run --rm --no-deps -T --interactive=false web-test", exit: 0 }, { edit: scripts/tests/game_web_interactions_test.js }, { stop: {} }], expect: fail }
+      - { trace: [{ edit: docs/development.md }, { stop: {} }], expect: pass }
+      - { trace: [{ edit: src/app/static/game/game.js }, { run: "node --test scripts/tests/game_web_interactions_test.js", exit: 0 }, { stop: {} }], expect: fail }
+
   - id: compose-worktree-wrapper
     kind: action
     from: { source: AGENTS.md, quote: "Use `bash scripts/compose.sh` from that worktree for local Compose commands." }

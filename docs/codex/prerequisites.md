@@ -44,6 +44,11 @@ there too. Keep `.ratchet/checks.yaml` in each linked worktree where you want
 Ratchet to check test freshness. Keep the generated `.codex/hooks.json` local
 to the primary checkout. See the [Codex hooks guide](https://learn.chatgpt.com/docs/hooks#where-codex-looks-for-hooks).
 
+The web interaction freshness check records a `shadow` event at Codex Stop
+if `game.js` or its Node interaction test changed since the last passing
+[Compose web test](../development.md#run-tests). Inspect these local events
+with `ratchet log --rule web-interaction-tests-fresh`.
+
 The local Compose check warns on direct `docker compose up`, `down`, `exec`,
 and `run` calls from Codex, including when `--context` precedes `compose`.
 Refresh and review the hooks after receiving the rule so Codex loads its
