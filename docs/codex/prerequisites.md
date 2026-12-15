@@ -61,10 +61,14 @@ and use `ratchet test` to run its test cases. Use `ratchet try "<command>"`
 to simulate how the rule would respond to a command.
 
 An existing approved hook picks up rule changes for events it already handles.
-For example, a new Bash command rule can use the existing Bash hook. If the
-rule requires a different hook supported by Ratchet's Codex integration, run
-`ratchet sync --harness codex` from the primary checkout. Start a new Codex
-CLI session and use `/hooks` to review and approve any new or changed hook.
+For example, a new Bash command rule can use the existing Bash hook. When a
+custom rule needs a new hook, add the rule to the primary checkout's
+`.ratchet/checks.yaml` in the custom-rule step above before running
+`ratchet sync --harness codex` from the primary checkout. Sync generates hooks
+from that checkout's plan. A write rule defined only in a linked worktree needs
+an `apply_patch` matcher generated from a write rule in the primary plan before
+Ratchet can check `apply_patch` edits in that worktree. Start a new Codex CLI
+session and use `/hooks` to review and approve any new or changed hook.
 
 The local Compose check warns on direct `docker compose up`, `down`, `exec`,
 and `run` calls from Codex, including when `--context` precedes `compose`.
