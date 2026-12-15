@@ -64,8 +64,9 @@ Never read, print, or commit credentials. Follow the [security rules](.codex/rul
 
 ---
 
-## Feature Documentation
+## Project Documentation
 
+Follow the [documentation link guidance](docs/index.md#writing-and-reviewing-documentation) when writing or reviewing any project documentation.
 For every feature, create or update English documentation alongside the implementation, following [the feature documentation skill](.agents/skills/document-feature/SKILL.md).
 
 ---
