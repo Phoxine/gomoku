@@ -85,11 +85,13 @@ project setup, follow
 `compose.web.yaml` override, see [Play locally](../development.md#play-locally).
 For shutdown, follow the
 [volume-preserving cleanup procedure](../development.md#stop-and-clean-up-the-compose-stack).
-Ratchet removes quotes and joins the arguments before matching command rules.
-Quoted option values with spaces can still make an argument look like a
-separate subcommand or flag. This can cause a missed or unexpected warning from
-the Compose wrapper check or a missed or unexpected block from the enforcing
-`no-down-v` check. Explicit approval is still required for volume removal.
+Ratchet splits compound commands and normalizes executable names before
+matching command rules. It also removes quotes and joins each command's
+arguments. The `no-down-v` check stops interpreting option values at common
+subcommand words such as `exec` and `run`. If a quoted value contains one of
+those words, Ratchet can still miss or unexpectedly block a command. The
+Compose wrapper warning has similar limits. Explicit approval is still
+required for volume removal.
 
 The host Python checks warn when Codex directly runs `uv run pytest` or
 `uv sync`. Run pytest from the worktree root with
