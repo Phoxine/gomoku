@@ -95,6 +95,12 @@
   overscroll-behavior: contain;
 }
 
+/* Safari can scroll through the backdrop despite its overscroll styles. */
+:root:has(.forbidden-dialog:modal) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
 .forbidden-dialog::backdrop {
   background: #202a2670;
   overflow: hidden;
@@ -199,7 +205,24 @@
     font-size: max(1rem, 1em);
   }
 
+  .mode-select {
+    appearance: none;
+    padding-inline-end: 36px;
+    background-image: linear-gradient(45deg, transparent 50%, #425c46 50%),
+      linear-gradient(135deg, #425c46 50%, transparent 50%);
+    background-position: right 17px center, right 12px center;
+    background-repeat: no-repeat;
+    background-size: 5px 5px;
+  }
+
   .restore-row button {
     min-inline-size: 48px;
+  }
+}
+
+@media (forced-colors: active) {
+  .mode-select {
+    appearance: auto;
+    background-image: none;
   }
 }
