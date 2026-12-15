@@ -1,7 +1,14 @@
 """Regression tests for documentation checker Markdown parsing."""
 
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import tempfile
 import unittest
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 
 from scripts.check_docs import (
     DESIGN_INDEX,
@@ -324,3 +331,140 @@ class MarkdownLinksTest(unittest.TestCase):
                     "'docs/product-specs/local.md'",
                     check_indexes(documents),
                 )
+
+
+class RatchetGuideTest(unittest.TestCase):
+    """Check the optional setup guide without touching the developer's hooks."""
+
+    root = Path(__file__).resolve().parents[2]
+    guide = root / "docs/codex/prerequisites.md"
+
+    def example(self, pattern: str) -> list[str]:
+        markdown = self.guide.read_text(encoding="utf-8")
+        visible = re.sub(r"<!--.*?-->", "", markdown, flags=re.DOTALL)
+        match = re.search(pattern, visible, re.MULTILINE)
+        if match is None:
+            self.fail(f"{self.guide.name}: missing example matching {pattern}")
+        return shlex.split(match[1])
+
+    def preview_command(self) -> list[str]:
+        return self.example(r"^```bash[ \t]*\n(ratchet setup [^\n]+)\n```[ \t]*$")
+
+    def test_preview_requires_explicit_dry_run(self) -> None:
+        # A copy-pasted preview must be read-only even when Ratchet is not in CI.
+        command = self.preview_command()
+        self.assertIn("--dry-run", command)
+        if "--harness=codex" not in command:
+            self.assertIn("--harness", command)
+            harness_index = command.index("--harness") + 1
+            self.assertEqual(command[harness_index : harness_index + 1], ["codex"])
+
+    def set_up_ratchet(self) -> None:
+        binary = os.environ.get("RATCHET_TEST_BINARY")
+        if not binary:
+            self.skipTest("set RATCHET_TEST_BINARY to run with Ratchet (verified on 0.3.0)")
+        executable = shutil.which(binary)
+        if executable is None:
+            self.fail("RATCHET_TEST_BINARY must point to an executable Ratchet CLI")
+        self.executable = Path(executable).resolve()
+        self.checkout = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.env = {
+            "PATH": os.defpath,
+            "HOME": str(self.checkout / "home"),
+            "XDG_CONFIG_HOME": str(self.checkout / "config"),
+            "XDG_DATA_HOME": str(self.checkout / "data"),
+            "XDG_STATE_HOME": str(self.checkout / "state"),
+            "XDG_CACHE_HOME": str(self.checkout / "cache"),
+            "CODEX_HOME": str(self.checkout / "codex-home"),
+            "NO_COLOR": "1",
+        }
+        subprocess.run(
+            ["git", "init", "--quiet", "--template="],
+            cwd=self.checkout,
+            env=self.env,
+            stdin=subprocess.DEVNULL,
+            timeout=10,
+            check=True,
+        )
+        for name in (
+            "AGENTS.md",
+            ".agents/skills/fix-issue/SKILL.md",
+            ".ratchet/checks.yaml",
+        ):
+            path = self.checkout / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(self.root / name, path)
+        self.plan = self.checkout / ".ratchet/checks.yaml"
+        self.hooks = self.checkout / ".codex/hooks.json"
+
+    def run_example(self, command: list[str]) -> str:
+        result = subprocess.run(
+            [self.executable, *command[1:]],
+            cwd=self.checkout,
+            env=self.env,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout)
+        return result.stdout
+
+    def test_preview_preserves_rules_and_does_not_register_hooks(self) -> None:
+        self.set_up_ratchet()
+        plan = self.plan.read_bytes()
+
+        self.run_example(self.preview_command())
+
+        self.assertEqual(self.plan.read_bytes(), plan)
+        self.assertFalse(self.hooks.exists())
+
+    def test_setup_installs_accepted_rules_and_registers_hooks(self) -> None:
+        self.set_up_ratchet()
+        self.plan.unlink()
+        (self.checkout / "AGENTS.md").write_text(
+            "# Project guidance\n\nRun the relevant tests before finishing.\n",
+            encoding="utf-8",
+        )
+        (self.checkout / "package.json").write_text(
+            '{"scripts": {"test": "node --test"}}', encoding="utf-8"
+        )
+        setup = self.example(r"`(ratchet setup [^`\n]+)`")
+
+        self.run_example(self.preview_command())
+        self.assertFalse(self.plan.exists())
+        self.assertFalse(self.hooks.exists())
+
+        # Accept the documented default without interacting with a terminal.
+        output = self.run_example([*setup, "--yes"])
+
+        self.assertTrue(self.plan.is_file(), output)
+        self.assertIn("level: enforce", self.plan.read_text(encoding="utf-8"))
+        self.assertTrue(self.hooks.is_file(), output)
+
+    def test_sync_registers_codex_hooks_without_installing_rules(self) -> None:
+        self.set_up_ratchet()
+        plan = self.plan.read_bytes()
+        sync = self.example(r"`(ratchet sync [^`\n]+)`")
+
+        self.run_example(sync)
+        self.assertEqual(self.plan.read_bytes(), plan)
+        hooks = json.loads(self.hooks.read_text(encoding="utf-8"))["hooks"]
+        self.assertTrue(hooks["PreToolUse"])
+        self.assertTrue(any(entry["matcher"] == "Bash" for entry in hooks["PreToolUse"]))
+
+    def test_rule_diagnostics_distinguish_matching_and_allowed_commands(self) -> None:
+        self.set_up_ratchet()
+        self.run_example(self.example(r"`(ratchet lint [^`\n]+)`"))
+        self.run_example(self.example(r"`(ratchet test)`"))
+        template = self.example(r"`(ratchet try [^`\n]+)`")
+        self.assertEqual(template[2:], ["<command>"])
+        for command, expected in (
+            ("docker compose up --help", True),
+            ("bash scripts/compose.sh up --help", False),
+        ):
+            with self.subTest(command=command):
+                output = self.run_example([*template[:2], command])
+                self.assertEqual("compose-worktree-wrapper" in output, expected, output)
