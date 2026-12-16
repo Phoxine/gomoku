@@ -120,7 +120,7 @@ checks:
                 | d(?:[^\so]\S*|o(?:[^\sw]\S*|w(?:[^\sn]\S*|n(?:\S+))?)?)?|e(?:[^\sx]\S*|x(?:[^\se]\S*|e(?:[^\sc]\S*|c(?:\S+))?)?)?
                 | r(?:[^\su]\S*
                 | u(?:[^\sn]\S*|n(?:\S+))?)?|u(?:[^\sp]\S*|p(?:\S+))?))*?
-          | --(?:all-resources|compatibility|dry-run)(?:=(?i:true|false|t|f|1|0))?)\s+
+          | --(?:all-resources|compatibility|dry-run|no-ansi|verbose)(?:=(?i:true|false|t|f|1|0))?)\s+
         )*
         down(?:\s+(?:[^-\s]\S*|-[^-\s]\S*|--\S+|-))*\s+
         (?: (?:-v+|--volumes?)(?:=(?i:true|t|1))? | -v+t\S* )(?:\s|$)
@@ -131,6 +131,10 @@ checks:
         - "docker compose down -v"
         - "docker compose down --volumes"
         - "docker compose down --volumes=true"
+        - "docker compose --verbose down -v"
+        - "docker compose --no-ansi down -v"
+        - "bash scripts/compose.sh --verbose down -v"
+        - "bash scripts/compose.sh --no-ansi down -v"
         - "docker compose --dry-run=0 down -v"
         - "bash scripts/compose.sh --dry-run=F down --volumes"
         - "docker compose --compatibility=1 down --volumes"
@@ -178,6 +182,10 @@ checks:
       no_match:
         - "docker compose down"
         - "docker compose down --volumes=false"
+        - "docker compose --verbose down --volumes=false"
+        - "docker compose --no-ansi down --volumes=false"
+        - "bash scripts/compose.sh --verbose down --volumes=false"
+        - "bash scripts/compose.sh --no-ansi down --volumes=false"
         - "docker compose --dry-run=0 down --volumes=false"
         - "bash scripts/compose.sh --compatibility=T down --volumes=false"
         - "docker compose down -v=false"
