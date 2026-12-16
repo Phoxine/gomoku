@@ -120,7 +120,7 @@ checks:
                 | d(?:[^\so]\S*|o(?:[^\sw]\S*|w(?:[^\sn]\S*|n(?:\S+))?)?)?|e(?:[^\sx]\S*|x(?:[^\se]\S*|e(?:[^\sc]\S*|c(?:\S+))?)?)?
                 | r(?:[^\su]\S*
                 | u(?:[^\sn]\S*|n(?:\S+))?)?|u(?:[^\sp]\S*|p(?:\S+))?))*?
-          | --(?:all-resources|compatibility|dry-run)(?:=(?:true|false))?)\s+
+          | --(?:all-resources|compatibility|dry-run)(?:=(?i:true|false|t|f|1|0))?)\s+
         )*
         down(?:\s+(?:[^-\s]\S*|-[^-\s]\S*|--\S+|-))*\s+
         (?: (?:-v+|--volumes?)(?:=(?i:true|t|1))? | -v+t\S* )(?:\s|$)
@@ -131,6 +131,10 @@ checks:
         - "docker compose down -v"
         - "docker compose down --volumes"
         - "docker compose down --volumes=true"
+        - "docker compose --dry-run=0 down -v"
+        - "bash scripts/compose.sh --dry-run=F down --volumes"
+        - "docker compose --compatibility=1 down --volumes"
+        - "bash scripts/compose.sh --all-resources=TRUE down -vv"
         - "docker --context default compose -f compose.web.yaml down --remove-orphans --volumes"
         - "docker -c default compose down --volumes"
         - "docker --host unix:///var/run/docker.sock compose down -v"
@@ -174,6 +178,8 @@ checks:
       no_match:
         - "docker compose down"
         - "docker compose down --volumes=false"
+        - "docker compose --dry-run=0 down --volumes=false"
+        - "bash scripts/compose.sh --compatibility=T down --volumes=false"
         - "docker compose down -v=false"
         - "docker compose up -v"
         - "docker compose down --timeout 30"
