@@ -75,7 +75,17 @@ Run validation commands from each implementation worktree. Each rule change shou
 | Container-only Python commands | Milestone 3. Verify warnings for both host commands and no warnings for the allowed commands. Rebase on the latest accepted rules so the shared YAML and both Python rules can be validated together. |
 | Web interaction test freshness | Milestone 4. Keep this independently reviewable and open it only after recording reliable Compose and Codex evidence. Rebase onto the latest accepted rules before final validation. |
 
-Leave `no-env-edits` and `no-down-v` deferred. The existing templates missed Git staging and the project's volume removal commands. If revisited, test staged filenames without opening protected files and preserve the existing approval requirement for volume removal. Leave protected-branch policy, architecture boundaries, and migration decisions with their current controls.
+Leave `no-env-edits` deferred. Its template missed Git staging. If revisited,
+test staged filenames without opening protected files. Leave protected-branch
+policy, architecture boundaries, and migration decisions with their current
+controls.
+
+The `no-down-v` rule matches volume removal through direct Docker Compose and
+the worktree wrapper. A setup trial with all destructive commands spelled out
+as prohibitions proposed rules for both forms, but those rules also blocked
+`--volumes=false`. The version installed with `ratchet propose` distinguishes
+enabled volume removal. The migration skill describes the approval required
+for those commands.
 
 ## Recovery
 

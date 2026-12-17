@@ -28,7 +28,9 @@ See the development guide for [Docker and Compose setup](../development.md#devel
 
 Follow [Ratchet's installation guide](https://github.com/itsthecsguy/ratchet#install--update)
 for your platform. Run `ratchet --version` in the environment where you launch
-Codex to confirm the binary is on your path.
+Codex to confirm the binary is on your path. Follow the
+[Ratchet rule workflow](../development.md#maintain-ratchet-rules) when changing
+the project rules.
 
 To opt in, run the preview from the primary checkout. Review each proposed rule
 and its enforcement level before installing it.
@@ -83,8 +85,13 @@ project setup, follow
 `compose.web.yaml` override, see [Play locally](../development.md#play-locally).
 For shutdown, follow the
 [volume-preserving cleanup procedure](../development.md#stop-and-clean-up-the-compose-stack).
-Quoted override values with spaces can cause a missed or unexpected warning
-when Ratchet's matcher loses the original argument boundaries.
+Ratchet splits compound commands and normalizes executable names before
+matching command rules. It also removes quotes and joins each command's
+arguments. The `no-down-v` check stops interpreting option values at common
+subcommand words such as `exec` and `run`. If a quoted value contains one of
+those words, Ratchet can still miss or unexpectedly block a command. The
+Compose wrapper warning has similar limits. Explicit approval is still
+required for volume removal.
 
 The host Python checks warn when Codex directly runs `uv run pytest` or
 `uv sync`. Run pytest from the worktree root with

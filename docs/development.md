@@ -81,6 +81,41 @@ the resources in place if ownership remains uncertain.
 These cleanup commands remove containers and the project network and retain the
 database volume. Obtain explicit authorization before deleting a database
 volume, including with `down -v`, `down --volumes`, or direct volume removal.
+For Codex sessions with the [optional Ratchet hooks](codex/prerequisites.md#optional-install-ratchet-for-local-trials),
+the `no-down-v` rule blocks matching volume-removal commands through direct
+Docker Compose and the worktree wrapper, including repeated short flags such
+as `-vv`, the deprecated `--volume` and `--workdir` aliases, and option values
+such as `-f "my compose.yaml"`. A separate flag later in the
+command that sets volume removal to false does not cancel a Ratchet match for
+an earlier enabled flag. The quoted-argument limitation in the prerequisites
+also applies. The user can approve a specific blocked command with
+`ratchet approve` after confirming the target and intended deletion.
+
+## Maintain Ratchet rules
+
+You can edit `.ratchet/checks.yaml` directly or use Ratchet to write it. To
+install a custom rule through Ratchet, write the candidate in a separate file.
+Preview it with
+`ratchet propose --file <candidate> --level <level> --dry-run`, then use
+`ratchet propose --file <candidate> --level <level> --no-hooks` to install
+the accepted rule at the same level. Review automatic proposals before
+accepting them with `ratchet setup`. Use `ratchet promote` or `ratchet demote`
+for level changes. See the
+[Ratchet command reference](https://github.com/itsthecsguy/ratchet#commands).
+
+Before committing a hand-written or modified rule, review the diff and verify
+its behavior:
+
+1. Run `ratchet lint` and resolve new findings relevant to the change.
+2. Include positive and negative examples in the rule. Run `ratchet test`
+   and confirm it lists the changed rule and passes its examples.
+3. For command rules, use `ratchet try` with complete commands as people run
+   them. Check expected triggers and allowed controls, including options that
+   affect the result. For other rule types, validate with representative
+   inputs such as file changes or test-result traces. For changes that rely
+   on hook behavior, replay representative hook events in a disposable checkout.
+
+Apply the same behavior checks to generated rules when accepting them.
 
 ## Browser UI guidance
 

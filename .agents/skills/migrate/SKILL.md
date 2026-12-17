@@ -17,7 +17,7 @@ Follow this workflow whenever a task changes database schema, adds or edits Djan
 
 ## 2. Check worktree isolation and migration conflicts
 
-- Never share database volumes between worktrees. Never run `down -v` unless the user explicitly authorizes deleting the database volume.
+- Never share database volumes between worktrees. Obtain explicit user approval to delete the database volume before running `docker compose down -v`, `docker compose down --volumes`, `bash scripts/compose.sh down -v`, or `bash scripts/compose.sh down --volumes`.
 - Fetch the latest `main` and inspect migration changes since the branch base before generating a migration:
 
   ```bash

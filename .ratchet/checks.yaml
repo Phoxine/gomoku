@@ -87,3 +87,133 @@ checks:
     tests:
       match:    ["uv sync", "uv sync --locked"]
       no_match: ["bash scripts/compose.sh exec app uv sync", "uv --version", "uv run --no-project --no-sync --no-python-downloads python .codex/hooks/pre_tool_use_policy.py"]
+
+  - id: no-down-v
+    kind: action
+    from: { source: .agents/skills/migrate/SKILL.md, quote: "Obtain explicit user approval to delete the database volume before running `docker compose down -v`, `docker compose down --volumes`, `bash scripts/compose.sh down -v`, or `bash scripts/compose.sh down --volumes`." }
+    level: enforce
+    # Ratchet matches normalized command text. Do not extend a value across
+    # compose, config, down, exec, run, or up when found as a separate word.
+    match:
+      pattern: |-
+        (?x)^
+        (?:
+          docker\s+
+          (?:
+            (?:(?:--(?:config|context|host|log-level|tlscacert|tlscert|tlskey)(?:=|\s+)|-[cHl](?:\s+|=?))
+              \S+(?:\s+(?:[^-\scderu]\S*|-[^-\s]\S*|--\S+|-
+                | c(?:[^\so]\S*|o(?:[^\smn]\S*|m(?:[^\sp]\S*|p(?:[^\so]\S*|o(?:[^\ss]\S*|s(?:[^\se]\S*
+                | e(?:\S+))?)?)?)?|n(?:[^\sf]\S*|f(?:[^\si]\S*|i(?:[^\sg]\S*|g(?:\S+))?)?)?)?)?
+                | d(?:[^\so]\S*|o(?:[^\sw]\S*|w(?:[^\sn]\S*|n(?:\S+))?)?)?|e(?:[^\sx]\S*|x(?:[^\se]\S*|e(?:[^\sc]\S*|c(?:\S+))?)?)?
+                | r(?:[^\su]\S*
+                | u(?:[^\sn]\S*|n(?:\S+))?)?|u(?:[^\sp]\S*|p(?:\S+))?))*?
+            | (?:-D|--(?:debug|tls|tlsverify))(?:=(?i:true|false|t|f|1|0))?)\s+
+          )*compose
+          | bash\s+(?:-[eEuxX]+\s+)*(?:--\s+)?(?:\./)?scripts/compose\.sh
+          | compose\.sh
+        )\s+
+        (?:
+          (?:(?:--(?:ansi|env-file|file|parallel|profile|progress|project-directory|project-name|workdir)(?:=|\s+)|-[fp](?:\s+|=?))
+              \S+(?:\s+(?:[^-\scderu]\S*|-[^-\s]\S*|--\S+|-
+                | c(?:[^\so]\S*|o(?:[^\smn]\S*|m(?:[^\sp]\S*|p(?:[^\so]\S*|o(?:[^\ss]\S*|s(?:[^\se]\S*
+                | e(?:\S+))?)?)?)?|n(?:[^\sf]\S*|f(?:[^\si]\S*|i(?:[^\sg]\S*|g(?:\S+))?)?)?)?)?
+                | d(?:[^\so]\S*|o(?:[^\sw]\S*|w(?:[^\sn]\S*|n(?:\S+))?)?)?|e(?:[^\sx]\S*|x(?:[^\se]\S*|e(?:[^\sc]\S*|c(?:\S+))?)?)?
+                | r(?:[^\su]\S*
+                | u(?:[^\sn]\S*|n(?:\S+))?)?|u(?:[^\sp]\S*|p(?:\S+))?))*?
+          | --(?:all-resources|compatibility|dry-run|no-ansi|verbose)(?:=(?i:true|false|t|f|1|0))?)\s+
+        )*
+        down(?:\s+(?:[^-\s]\S*|-[^-\s]\S*|--\S+|-))*\s+
+        (?: (?:-v+|--volumes?)(?:=(?i:true|t|1))? | -v+t\S* )(?:\s|$)
+    message: "This Compose shutdown requests volume removal. Get explicit user approval before deleting the database volume."
+    fix: "For routine shutdown use bash scripts/compose.sh down, which retains the database volume."
+    tests:
+      match:
+        - "docker compose down -v"
+        - "docker compose down --volumes"
+        - "docker compose down --volumes=true"
+        - "docker compose --verbose down -v"
+        - "docker compose --no-ansi down -v"
+        - "bash scripts/compose.sh --verbose down -v"
+        - "bash scripts/compose.sh --no-ansi down -v"
+        - "docker compose --dry-run=0 down -v"
+        - "bash scripts/compose.sh --dry-run=F down --volumes"
+        - "docker compose --compatibility=1 down --volumes"
+        - "bash scripts/compose.sh --all-resources=TRUE down -vv"
+        - "docker --context default compose -f compose.web.yaml down --remove-orphans --volumes"
+        - "docker -c default compose down --volumes"
+        - "docker --host unix:///var/run/docker.sock compose down -v"
+        - "docker -H unix:///var/run/docker.sock compose down -v"
+        - "bash scripts/compose.sh down -v"
+        - "bash scripts/compose.sh down --volumes"
+        - "bash scripts/compose.sh down --volumes=true"
+        - "bash scripts/compose.sh down -vt30"
+        - "bash scripts/compose.sh down -vt 30"
+        - "bash -e scripts/compose.sh down --volumes"
+        - "bash scripts/compose.sh -f compose.web.yaml down app -v"
+        - "./scripts/compose.sh down --volumes"
+        - "cd src && docker compose down -v"
+        - "docker compose down -vv"
+        - "docker compose down -vv=true"
+        - "docker compose down -vvt30"
+        - "docker compose down --volume"
+        - "docker compose down --volume=true"
+        - "bash scripts/compose.sh down -vv"
+        - "bash scripts/compose.sh down -vv=true"
+        - "bash scripts/compose.sh down -vvt30"
+        - "bash scripts/compose.sh down --volume"
+        - "bash scripts/compose.sh down --volume=true"
+        - "docker compose down -vv --volumes=false"
+        - "docker compose down -vvt+30"
+        - "bash scripts/compose.sh down -vvt0x1e"
+        - "docker compose --workdir /tmp/project down --volumes"
+        - "docker compose --workdir=\"/tmp/my project\" down --volumes"
+        - "bash scripts/compose.sh -f \"my compose.yaml\" down -v"
+        - "bash scripts/compose.sh -f\"my compose.yaml\" down -v"
+        - "docker compose --file \"my compose.yaml\" down --volumes"
+        - "docker compose --file=\"my compose.yaml\" down --volumes"
+        - "docker --context \"my context\" compose down --volumes"
+        - "bash scripts/compose.sh -f \"my --draft compose.yaml\" --profile local down -v"
+        - "docker --context=\"my context\" compose --file \"my config.yaml\" down -vv"
+        - "docker -c \"my context\" compose -f \"my exec.yaml\" down --volumes"
+        - "bash scripts/compose.sh --workdir=\"/tmp/my project\" -f \"my config.yaml\" down --volume"
+        - "bash scripts/compose.sh --profile down down -vv"
+        - "./scripts/compose.sh -f \"my compose.yaml\" down -v"
+        - "cd src && docker --context \"my context\" compose down -vv"
+      no_match:
+        - "docker compose down"
+        - "docker compose down --volumes=false"
+        - "docker compose --verbose down --volumes=false"
+        - "docker compose --no-ansi down --volumes=false"
+        - "bash scripts/compose.sh --verbose down --volumes=false"
+        - "bash scripts/compose.sh --no-ansi down --volumes=false"
+        - "docker compose --dry-run=0 down --volumes=false"
+        - "bash scripts/compose.sh --compatibility=T down --volumes=false"
+        - "docker compose down -v=false"
+        - "docker compose up -v"
+        - "docker compose down --timeout 30"
+        - "docker compose down -- --volumes"
+        - "bash scripts/compose.sh down"
+        - "bash scripts/compose.sh down --volumes=false"
+        - "bash scripts/compose.sh down --remove-orphans"
+        - "bash scripts/stop-local-stack.sh"
+        - "docker compose down -vv=false"
+        - "docker compose down --volume=false"
+        - "bash scripts/compose.sh down -vv=false"
+        - "bash scripts/compose.sh down --volume=false"
+        - "docker compose --workdir /tmp/project down --volumes=false"
+        - "bash scripts/compose.sh -f \"my compose.yaml\" down -vv=false"
+        - "docker compose --file=\"my compose.yaml\" down --volume=false"
+        - "docker compose --file \"my compose.yaml\" down -- --volumes"
+        - "bash scripts/compose.sh -f \"my compose.yaml\" up -v"
+        - "bash scripts/compose.sh -f compose.yaml exec -T app uv run pytest -k down -vv"
+        - "bash scripts/compose.sh --file=\"my compose.yaml\" exec app pytest -k down -vv"
+        - "bash scripts/compose.sh -f \"my compose.yaml\" run app down -vv"
+        - "docker compose --file=\"my compose.yaml\" config down --volumes"
+        - "docker --context default run image compose down -vv"
+        - "docker -c default exec container compose down -vv"
+        - "docker --context=\"my context\" compose --file \"my config.yaml\" exec app pytest -k down -vv"
+        - "docker -c \"my context\" compose -f \"my exec.yaml\" run app down -vv"
+        - "docker --context=\"my context\" exec container docker compose down -vv"
+        - "docker -c \"my context\" run image compose down -vv"
+        - "bash scripts/compose.sh --file \"my config.yaml\" down -- --volumes"
+        - "bash scripts/compose.sh --workdir=\"/tmp/my project\" down --volume=false"
