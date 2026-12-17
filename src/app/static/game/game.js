@@ -369,6 +369,7 @@
         if (idInput.value.trim() === submittedId) {
           idInput.setAttribute("aria-invalid", "true");
           idError.textContent = error.message;
+          if (document.activeElement === loadButton) idInput.focus();
         }
       }
     });

@@ -91,8 +91,20 @@
   box-shadow: 0 20px 60px #202a263d;
 }
 
+.forbidden-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+/* Safari can scroll through the backdrop despite its overscroll styles. */
+:root:has(.forbidden-dialog:modal) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
 .forbidden-dialog::backdrop {
   background: #202a2670;
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 .forbidden-dialog h2 {
@@ -175,4 +187,42 @@
   .cell.black::after { background: CanvasText; }
   .cell.white::after { background: Canvas; }
   .cell:focus-visible { outline-color: Highlight; }
+}
+
+@media (max-width: 600px), (pointer: coarse) {
+  .mode-select,
+  .policy-toggle,
+  .restore input,
+  .restore-row button,
+  .new-game {
+    min-block-size: 48px;
+  }
+
+  .mode-select,
+  .policy-toggle,
+  .restore input,
+  .new-game {
+    font-size: max(1rem, 1em);
+  }
+
+  .mode-select {
+    appearance: none;
+    padding-inline-end: 36px;
+    background-image: linear-gradient(45deg, transparent 50%, #425c46 50%),
+      linear-gradient(135deg, #425c46 50%, transparent 50%);
+    background-position: right 17px center, right 12px center;
+    background-repeat: no-repeat;
+    background-size: 5px 5px;
+  }
+
+  .restore-row button {
+    min-inline-size: 48px;
+  }
+}
+
+@media (forced-colors: active) {
+  .mode-select {
+    appearance: auto;
+    background-image: none;
+  }
 }

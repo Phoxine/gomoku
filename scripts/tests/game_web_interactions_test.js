@@ -698,7 +698,8 @@ test("the restore form associates malformed and unknown IDs with the input", asy
   const input = app.elements.get("game-id");
   const form = app.elements.get("restore-game");
   const error = app.elements.get("game-id-error");
-  input.focus();
+  const load = app.elements.get("load-game");
+  load.focus();
   input.value = "invalid";
   await form.submit();
   assert.equal(app.calls.length, 0);
@@ -710,9 +711,11 @@ test("the restore form associates malformed and unknown IDs with the input", asy
   input.listeners.input();
   assert.equal(input.getAttribute("aria-invalid"), null);
   assert.equal(error.textContent, "");
+  load.focus();
   await form.submit();
   assert.equal(input.getAttribute("aria-invalid"), "true");
   assert.match(error.textContent, /Game not found/);
+  assert.equal(app.document.activeElement, input);
 
   input.value = id;
   input.listeners.input();
@@ -720,6 +723,24 @@ test("the restore form associates malformed and unknown IDs with the input", asy
   assert.equal(input.getAttribute("aria-invalid"), null);
   assert.equal(error.textContent, "");
   assert.equal(app.elements.get("status-text").textContent, "White to play");
+});
+
+test("a delayed unknown ID error preserves focus after the player moves away", async () => {
+  let finishLoad;
+  const app = page({
+    responder: () => new Promise((resolve) => { finishLoad = resolve; }),
+  });
+  const input = app.elements.get("game-id");
+  const load = app.elements.get("load-game");
+  const newGame = app.elements.get("new-game");
+  input.value = id;
+  load.focus();
+  const pending = app.elements.get("restore-game").submit();
+  newGame.focus();
+  finishLoad(response({ error: "game_not_found" }, 404));
+  await pending;
+  assert.equal(input.getAttribute("aria-invalid"), "true");
+  assert.equal(app.document.activeElement, newGame);
 });
 
 test("loading a game keeps the load button focused and blocks duplicate submissions", async () => {
