@@ -6,7 +6,7 @@ Give Codex immediate guidance when it runs Docker Compose directly or runs proje
 
 Use [PR #124](https://github.com/Phoxine/gomoku/pull/124) as the baseline for the existing Python `tests-fresh` trial. It verified a Compose-aware rule with `ratchet propose` after the built-in template treated successful Compose runs as stale. The follow-up is local and opt-in. It adds no CI job, shared hooks, or Git hook. Keep the current command policy, sandbox, and required pre-push validation in place.
 
-The project's [environment requirements](../../../AGENTS.md#environment-setup-and-testing), [Compose wrapper](../../../scripts/compose.sh), and [test commands](../../development.md#run-tests) define the expected workflow. Use [Ratchet's README](https://github.com/itsthecsguy/ratchet#1-typecheck-your-existing-skills) and [rule format](https://github.com/itsthecsguy/ratchet/blob/v0.3.0/docs/SKILL-FORMAT.md) for candidate rules and fixtures. The original pilot used [Ratchet 0.2.2](https://github.com/itsthecsguy/ratchet/releases/tag/v0.2.2). Use [Ratchet 0.3.0](https://github.com/itsthecsguy/ratchet/releases/tag/v0.3.0) for the follow-up and record the versions used.
+The project's [environment requirements](../../../AGENTS.md#environment-setup-and-testing), [Compose wrapper](../../../scripts/compose.sh), and [test commands](../../development.md#run-tests) define the expected workflow. Use [Ratchet's README](https://github.com/itsthecsguy/ratchet#1-typecheck-your-existing-skills) and [rule format](https://github.com/itsthecsguy/ratchet/blob/v0.4.0/docs/SKILL-FORMAT.md) for candidate rules and fixtures. The original pilot used [Ratchet 0.2.2](https://github.com/itsthecsguy/ratchet/releases/tag/v0.2.2). Use [Ratchet 0.4.0](https://github.com/itsthecsguy/ratchet/releases/tag/v0.4.0) for ongoing trials and record the versions used.
 
 ## Milestone 1 — Verify the baseline and hook loading
 
@@ -121,6 +121,20 @@ Keep the rule at `shadow` while observing ordinary Codex work. The controlled
 sessions showed how the rule handles passing, failing, and stale test runs.
 During the trial, check whether the events coincide with a useful rerun and
 how often they occur while work is still in progress.
+
+### Ratchet 0.4.0 verification
+
+On 2026-12-21, Ratchet 0.4.0 passed all 133 rule fixtures. Lint reported
+zero stale references. Live Codex CLI 0.179.0 sessions in an isolated
+worktree passed all 27 Compose web tests after an in-scope edit without
+a freshness event. A deliberate failing assertion and a new edit after
+a passing run each produced a `shadow` event at `Stop`.
+
+The trial temporarily set `require.capture_exit: true`. The
+[0.4.0 hook implementation](https://github.com/itsthecsguy/ratchet/blob/v0.4.0/crates/ratchet-hook/src/codex.rs#L293-L316)
+skips command wrapping for `shadow` rules, so the results validate the
+existing output-based behavior. The trial configuration and test edits
+were reverted.
 
 ### Earlier milestones
 
