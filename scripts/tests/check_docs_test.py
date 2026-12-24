@@ -362,7 +362,7 @@ class RatchetGuideTest(unittest.TestCase):
     def set_up_ratchet(self) -> None:
         binary = os.environ.get("RATCHET_TEST_BINARY")
         if not binary:
-            self.skipTest("set RATCHET_TEST_BINARY to run with Ratchet (verified on 0.3.0)")
+            self.skipTest("set RATCHET_TEST_BINARY to run with Ratchet (verified on 0.4.0)")
         executable = shutil.which(binary)
         if executable is None:
             self.fail("RATCHET_TEST_BINARY must point to an executable Ratchet CLI")

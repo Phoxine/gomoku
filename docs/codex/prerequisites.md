@@ -27,8 +27,11 @@ See the development guide for [Docker and Compose setup](../development.md#devel
 ## Optional: install Ratchet for local trials
 
 Follow [Ratchet's installation guide](https://github.com/itsthecsguy/ratchet#install--update)
-for your platform. Run `ratchet --version` in the environment where you launch
-Codex to confirm the binary is on your path. Follow the
+for your platform. The local trial is verified with
+[Ratchet 0.4.0](https://github.com/itsthecsguy/ratchet/releases/tag/v0.4.0). Run
+`ratchet --version` in the environment where you launch Codex to confirm the
+installed version. For a Homebrew installation, use
+`brew upgrade itsthecsguy/tap/ratchet` to upgrade. Follow the
 [Ratchet rule workflow](../development.md#maintain-ratchet-rules) when changing
 the project rules.
 
@@ -58,7 +61,7 @@ of `0 new rules` means setup found no automatic proposals. Use
 `ratchet lint --all` to inspect guidance Ratchet identifies as unchecked.
 Some guidance requires judgment, such as verifying that a user authorized a
 PR reply. To add a custom rule for a specific command, follow the
-[Ratchet rule format](https://github.com/itsthecsguy/ratchet/blob/main/docs/SKILL-FORMAT.md)
+[Ratchet rule format](https://github.com/itsthecsguy/ratchet/blob/v0.4.0/docs/SKILL-FORMAT.md)
 and use `ratchet test` to run its test cases. Use `ratchet try "<command>"`
 to simulate how the rule would respond to a command.
 
@@ -75,7 +78,12 @@ session and use `/hooks` to review and approve any new or changed hook.
 The web interaction freshness check records a `shadow` event at Codex Stop
 if `game.js` or its Node interaction test changed since the last passing
 [Compose web test](../development.md#run-tests). Inspect these local events
-with `ratchet log --rule web-interaction-tests-fresh`.
+with `ratchet log --rule web-interaction-tests-fresh`. The Python and web
+freshness rules use `shadow` and infer success from test output. Ratchet 0.4.0
+adds `require.capture_exit` for Unix Codex sessions. It wraps eligible test
+commands to record their exit status and skips that wrapping for
+`shadow` rules. See the
+[0.4.0 changelog](https://github.com/itsthecsguy/ratchet/blob/v0.4.0/CHANGELOG.md).
 
 The local Compose check warns on direct `docker compose up`, `down`, `exec`,
 and `run` calls from Codex, including when `--context` precedes `compose`.
